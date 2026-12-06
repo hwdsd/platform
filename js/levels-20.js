@@ -146,8 +146,8 @@
   }
 
   // Lift parkour: a big cage lift you can't get off (def.ride.locked) carries you through
-  // formations of solid blocks that sweep through the cage as it goes, in quick runs of two or
-  // three with a breather between: get over, up, through and down them as they come, or be
+  // formations of blocks and spikes that sweep through the cage as it goes, in quick runs of
+  // three or four with a breather between, mostly expert ones (see below): get over, up, through and down them as they come, or be
   // pinned against the cage's back post and crushed:
   // - a hurdle, one or two high: vault it;
   // - a staircase: up it and off the top;
@@ -166,8 +166,23 @@
     wall: (a, c, y) => { a.r(c, y - 2, c, y - 1); a.r(c + 1, y - 5, c + 1, y - 1); return 2; },
     spikeHop: (a, c, y) => { a.r(c, y - 1, c, y - 1); for (let k = -1; k <= 1; k++) a.s(c + k, y - 4, '¤'); return 2; },
     tower: (a, c, y) => { a.r(c, y - 2, c, y - 1); a.r(c + 2, y - 4, c + 2, y - 1); a.r(c + 4, y - 6, c + 4, y - 1); return 5; },
+    // Expert ones:
+    // three floor spikes under a row of spike balls: one long, low jump (hold it just so);
+    tripleSpike: (a, c, y) => { for (let k = 0; k < 3; k++) a.s(c + k, y - 1, '^'); for (let k = -1; k <= 3; k++) a.s(c + k, y - 4, '¤'); return 3; },
+    // a corridor roofed with spike balls two rows up, floor spikes in it: tiny taps only;
+    corridor: (a, c, y) => { for (let k = 0; k < 7; k++) a.s(c + k, y - 3, '¤'); a.s(c + 1, y - 1, '^'); a.s(c + 4, y - 1, '^'); return 7; },
+    // a staircase with spikes on its middle step: from the first straight to the third;
+    spikeStairs: (a, c, y) => { a.r(c, y - 1, c, y - 1); a.r(c + 1, y - 2, c + 1, y - 1); a.s(c + 1, y - 3, '^'); a.r(c + 2, y - 3, c + 2, y - 1); a.s(c + 1, y - 6, '¤'); return 3; },
+    // a wall too tall to jump, a step before it, a spike ball just over its top: land low;
+    cappedWall: (a, c, y) => { a.r(c, y - 2, c, y - 1); a.r(c + 1, y - 5, c + 1, y - 1); a.s(c + 1, y - 7, '¤'); a.s(c + 2, y - 7, '¤'); return 2; },
+    // a spike maze: under a wall at the floor, a spike ball over the floor beyond, up a step
+    // and out through a window high in a second wall.
+    maze: (a, c, y) => { a.r(c, y - CAGE, c, y - 3); a.s(c + 1, y - 4, '¤'); a.r(c + 2, y - 2, c + 2, y - 1); a.r(c + 3, y - CAGE, c + 3, y - 5); a.r(c + 3, y - 2, c + 3, y - 1); return 4; },
   };
   const FORM_NAMES = Object.keys(FORMS);
+  // (Mostly the expert ones: a warm-up one now and then.)
+  const EXPERT = ['tripleSpike', 'corridor', 'spikeStairs', 'cappedWall', 'maze'];
+  const pickForm = R => { const list = R() < .8 ? EXPERT : FORM_NAMES; return list[Math.floor(R() * list.length)]; };
   function liftLevel(name, seed, { chapter, since, dark = .55 }) {
     const R = LF.rng(seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
     const w = 260, y = LH - 6, endX = w - 5 - LW;
@@ -178,8 +193,8 @@
       r(w - 5, y, w - 1, LH - 1); s(w - 3, y - 1, 'D');
       // Runs of two or three formations, a few tiles apart, then a breather (the cage's width).
       for (let c = 30; c < endX - 30;) {
-        const n = ri(2, 3), c0 = c, kinds = [];
-        for (let k = 0; k < n; k++) { const kind = pick(FORM_NAMES); kinds.push(kind); c += FORMS[kind](a, c, y, R) + ri(3, 5); }
+        const n = ri(3, 4), c0 = c, kinds = [];
+        for (let k = 0; k < n; k++) { const kind = pickForm(R); kinds.push(kind); c += FORMS[kind](a, c, y, R) + ri(3, 5); }
         runs.push({ c0, c1: c, kinds });
         c += LW + ri(2, 5);
       }
