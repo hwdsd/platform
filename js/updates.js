@@ -6,6 +6,12 @@
 (() => {
   const LF = window.LF;
   LF.UPDATES = [
+    { date: '2026-12-06', title: 'Storm Parkour', items: [
+      'New Sky Roads chapter, the Storm Parkour: four extreme parkour levels (Ferry Phase, Wall Gauntlet, Lift Leaps, Storm Run): jumps off moving ferries and lifts under ceilings of spike balls, and wall-jump chimneys that get wider, with spike balls on their walls.',
+      'In the Sky Roads you get a longer coyote time (a jump still works for 0.2 seconds after you leave an edge) and a far wall jump (a wall up to a third of a block away still counts).',
+      'Only oranges and watermelons grow as power fruit in the Sky Roads (apples grow in any level), and they’re more common everywhere: three times the turns among the mixed fruit, and twenty levels of their own each.',
+      'Fruit you carry into the Sky Roads goes straight back into your items as fruit.',
+    ] },
     { date: '2026-10-14', title: 'Pear power-ups, practice mode and this log', items: [
       'Groves: get everything before the clock’s out (so it finishes early: every fruit, crate, pair or prize) and it all counts double, fruit and ammo alike (in a Double Harvest event, four times over)',
       'Lava’s like water while you’re invincible (just after a hit, at the start, in a tomato rush): you sink in and swim, and it can’t hurt you; once that’s over it’s lava again. (In practice it’s always like water.)',

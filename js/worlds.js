@@ -8,7 +8,7 @@
     { name: 'Old Town', chapters: ['The Chandlery', 'The Belfry', 'The Kilns', 'The Hollow Spire', 'The Shell Hills', 'The Rooftop Rails'] },
     { name: 'The Waterfront', chapters: ['The Orchard', 'The Drowned Quarter', 'The Lighthouse', 'The Shell Slopes', 'The Tide Rafts'] },
     { name: 'The Clockwork Quarter', chapters: ['The Clockworks', 'The Frost Roofs', 'The Clock Tower', 'The Vault', 'The Horde', 'The Powder Works', 'The Switch Works', 'The Gear Rails'] },
-    { name: 'The Sky Roads', chapters: ['The Cloud Steps', 'The Wind Wheels', 'The Storm Heights', 'The High Winds', 'The Neo Ledges', 'The Shell Skies', 'The Cloud Ferry'] },
+    { name: 'The Sky Roads', chapters: ['The Cloud Steps', 'The Wind Wheels', 'The Storm Heights', 'The High Winds', 'The Neo Ledges', 'The Shell Skies', 'The Storm Parkour', 'The Cloud Ferry'] },
     { name: 'The Canal District', chapters: ['The Tallow Docks', 'The Soot Canals', 'The Pear Cliffs', 'The Ferry Line'] },
     { name: 'The Garden Market', chapters: ['The Wax Market', 'The Ember Gardens', 'The Melon Patch', 'The Cart Track'] },
     { name: 'The Smokelands', chapters: ['The Smoke Stacks', 'The Ash Barrens', 'The Bell Foundry', 'The Bat Bridges', 'The Ash Coaster'] },
