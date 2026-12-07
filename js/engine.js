@@ -3493,8 +3493,8 @@
   }
 
   // Is there a wall directly beside the player on this side (-1 left, 1 right)?
-  function wallBeside(W, p, side) {
-    const tx = Math.floor(side > 0 ? (p.x + p.w + 1) / TS : (p.x - 1) / TS);
+  function wallBeside(W, p, side, reach = 1) {
+    const tx = Math.floor(side > 0 ? (p.x + p.w + reach) / TS : (p.x - reach) / TS);
     const top = Math.floor((p.y + 4) / TS), bot = Math.floor((p.y + p.h - 4) / TS);
     for (let ty = top; ty <= bot; ty++) {
       const c = tile(W, tx, ty);
@@ -3590,7 +3590,8 @@
     // (The pear's spin goes on Space (or Z, or the touch jump button), not on Up: Up only
     // glides, however often you press it.)
     const spin = !!input.spinPressed; input.spinPressed = false;
-    p.coyote = p.onGround ? .1 : p.coyote - dt;
+    // (In the Sky Roads you get a longer coyote time: a jump still works a moment after you leave an edge.)
+    p.coyote = p.onGround ? (W.def.sky ? .2 : .1) : p.coyote - dt;
     if (input.down && p.onGround) p.drop = .2;
     p.drop -= dt;
     const dropping = p.drop > 0;
@@ -3599,7 +3600,11 @@
     p.wall = p.onGround ? 0 : wallBeside(W, p, -1) ? -1 : wallBeside(W, p, 1) ? 1 : p.spinWallT > 0 ? p.spinWallSide : 0;
     const airJumps = T.airJumps + (p.dbl || 0);   // (a ripe banana: a triple jump)
     if (p.wall) { p.wallDir = p.wall; p.wallCoyote = .1; p.airJumps = airJumps; }
-    else p.wallCoyote -= dt;
+    else {
+      p.wallCoyote -= dt;
+      // The Sky Roads' far wall jump: a wall up to about a third of a block away still counts for a wall jump.
+      if (W.def.sky && !p.onGround) { const far = wallBeside(W, p, -1, 12) ? -1 : wallBeside(W, p, 1, 12) ? 1 : 0; if (far) { p.wallDir = far; p.wallCoyote = .1; } }
+    }
     if (p.onGround || wet) { p.airJumps = airJumps; p.spun = false; }
     // How long you've been off the ground (jumps, wall jumps, glides and bounces off enemies
     // all keep it going; standing on anything, or swimming, stops it): see the airtime awards.

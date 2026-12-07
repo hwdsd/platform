@@ -1557,33 +1557,40 @@
   // power fruits share the rest equally, in turn. (lv.pureFruit tells lengthen.js what the
   // extra sections should grow.)
   // (Pears, the best of them, are twice as common: twice the pure levels, twice the turns.)
-  const PURE = 10, TWICE = { p: 2 };
+  const PURE = 10, TWICE = { p: 2, o: 3, m: 3 };
+  // (Oranges and watermelons, the Sky Roads' fruits, are the commonest of the power fruits: three times
+  // the turns among the mixed fruit, and twice the pure levels. In the Sky Roads they're the only power
+  // fruits that grow; apples of every kind grow in any level.)
+  const SKY_FRUIT = ['o', 'm'];
   // (The green apple isn't one of them: every story level has one of its own, below.)
   const powerFruit = Object.keys(LF.FRUITS).filter(t => t !== 'a' && t !== 'ǵ').flatMap(t => Array(TWICE[t] || 1).fill(t));
   const isFruit = c => !!LF.FRUITS[c];
   const story = out.filter(d => !d.boss && !d.ride && Array.isArray(d.map));   // (a ride places its own)
   for (const d of story) if (d.melon) d.pureFruit = 'm'; else if (d.pear) d.pureFruit = 'p';
-  const pool = story.filter(d => !d.pureFruit);
+  const pool = story.filter(d => !d.pureFruit && !d.sky);
   [...new Set(powerFruit)].forEach((t, n, kinds) => {
-    const want = PURE * (TWICE[t] || 1) - story.filter(d => d.pureFruit === t).length;
+    const want = PURE * (t === 'o' || t === 'm' ? 2 : TWICE[t] || 1) - story.filter(d => d.pureFruit === t).length;
     for (let k = 0; k < want; k++) {
       let at = Math.floor(((k + (n + .5) / kinds.length) / want) * pool.length) % pool.length;
-      while (pool[at].pureFruit) at = (at + 1) % pool.length;
-      pool[at].pureFruit = t;
+      let tries = 0;
+      while (pool[at].pureFruit && tries++ < pool.length) at = (at + 1) % pool.length;
+      if (!pool[at].pureFruit) pool[at].pureFruit = t;
     }
   });
   let turn = 0;
-  const mixed = () => (turn++ % 3 === 2 ? powerFruit[Math.floor(turn / 3) % powerFruit.length] : 'a');
+  const mixed = list => (turn++ % 3 === 2 ? list[Math.floor(turn / 3) % list.length] : 'a');
   for (const d of story) {
-    if (d.pureFruit) d.map = d.map.map(row => [...row].map(c => (isFruit(c) ? d.pureFruit : c)).join(''));
-    else d.map = d.map.map(row => [...row].map(c => (isFruit(c) ? mixed() : c)).join(''));
+    const kinds = d.sky ? SKY_FRUIT : powerFruit;
+    // (A pure level still grows an apple now and then: normal fruit is allowed anywhere.)
+    if (d.pureFruit) d.map = d.map.map(row => [...row].map(c => (isFruit(c) ? (turn++ % 3 === 2 ? 'a' : d.pureFruit) : c)).join(''));
+    else d.map = d.map.map(row => [...row].map(c => (isFruit(c) ? mixed(kinds) : c)).join(''));
     // (Every level has at least a couple of fruit, on open spots standing on stone, spread
     // along it: its own, or the mix, a power fruit among them.)
     const rows = LF.normalize(d.map), spots = [];
     rows.forEach((row, y) => [...row].forEach((c, x) => { if (y && rows[y + 1] && c === '.' && '#=i'.includes(rows[y + 1][x]) && rows[y - 1][x] === '.') spots.push([x, y]); }));
     for (let have = [...rows.join('')].filter(isFruit).length, k = 0; have < 2 && spots.length; have++, k++) {
       const [x, y] = spots[Math.floor(spots.length * (k + 1) / 3)];
-      const c = d.pureFruit || (k ? powerFruit[(turn++) % powerFruit.length] : 'a');
+      const c = d.pureFruit || (k ? kinds[(turn++) % kinds.length] : 'a');
       rows[y] = rows[y].slice(0, x) + c + rows[y].slice(x + 1);
     }
     // A green apple in every story level, on an open spot standing on stone about two-fifths
