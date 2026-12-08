@@ -1417,13 +1417,17 @@
     if (ctx.kind === 'house' && !ctx.practice) { houses[ctx.i] = { at: Date.now() }; store.set('houses', houses); }
     if (LF.music) { LF.music.play(trackFor(def, ctx, false)); LF.music.duck(false); }
     if (ctx.kind !== 'shared') setHash(keyFor(ctx));
-    // The Sky Roads bank your fruit: whatever powers and green apples you're carrying go back into
-    // your items as fruit on the way in (not in Hardcore), and you start the level with none.
+    // The Sky Roads bank your fruit: whatever powers you're carrying go back into your items as
+    // fruit on the way in (not in Hardcore), except green apples and the yellow apple's
+    // regeneration, which stay with you.
     if (ctx.kind === 'story' && def.sky && !hardcore && carry && LF.hasPowers(carry)) {
-      const banked = powerList(carry);
-      for (const x of banked) inventory[x.t] = Math.min(INV_MAX, (inventory[x.t] || 0) + (x.n || 0));
-      store.set('inventory', inventory); carry = null; store.set('powers', null);
-      flash('Your fruit went into the bank: the Sky Roads keep it for you');
+      const banked = powerList(carry).filter(x => x.key !== 'green' && x.key !== 'heal');
+      if (banked.length) {
+        const left = { ...carry };
+        for (const x of banked) { inventory[x.t] = Math.min(INV_MAX, (inventory[x.t] || 0) + (x.n || 0)); left[x.key] = 0; }
+        store.set('inventory', inventory); carry = LF.hasPowers(left) ? left : null; store.set('powers', carry);
+        flash('Your fruit went into the bank: the Sky Roads keep it for you');
+      }
     }
     // Fruit powers and ammo you're carrying come with you into story levels (not in Hardcore).
     const carrying = ctx.kind === 'story' && !hardcore;
