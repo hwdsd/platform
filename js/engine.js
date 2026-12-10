@@ -2233,12 +2233,14 @@
     return null;
   }
   const arenaRight = W => (W.w - 1) * TS;
+  const laneSideOf = () => (Math.random() < .5 ? -1 : 1);
   function rockRain(W, n, spread, lane) {
-    const p = W.player, px = p.x + p.w / 2;
+    const p = W.player, px = p.x + p.w / 2, laneSide = laneSideOf();
     for (let k = 0; k < n; k++) {
       let x = Math.max(arenaLeft(W) + 8, Math.min(arenaRight(W) - 8, px + (k / Math.max(1, n - 1) * 2 - 1) * spread * TS + (Math.random() - .5) * TS));
-      // (A fury's rain leaves a lane open right over you: where you stand when it's called.)
-      if (lane && Math.abs(x - px) < TS * 1.2) continue;
+      // (A fury's rain leaves a lane open a few tiles to one side of you, never right over you: you
+      // have to move to it.)
+      if (lane && Math.abs(x - (px + laneSide * TS * 4)) < TS * 1.3) continue;
       const top = ceilingOver(W, x, p.y);
       W.projectiles.push({ kind: 'rock', x: x - 7, y: top + 2, w: 14, h: 14, vx: 0, vy: 0, g: 600 + Math.random() * 400, life: 4 });
       burst(W, x, top + 2, 4, ['#8F81AB', '#5E5173'], 40, 200, 2);
@@ -2246,7 +2248,8 @@
   }
   function fireAround(W, many) {
     const p = W.player;
-    for (const d of many ? [-8, -6, -4, 4, 6, 8] : [-2.5, 2.5]) {
+    const fSide = laneSideOf();
+    for (const d of many ? [-8, -6, -4, -2, 0, 2, 4, 6, 8].filter(d => Math.abs(d - fSide * 5) > 1.6) : [-2.5, 2.5]) {
       const x = p.x + p.w / 2 + d * TS, fy = floorUnder(W, x, p.y);
       if (fy == null || x < arenaLeft(W) || x > arenaRight(W)) continue;
       // A glowing warning on the floor first; the fire bursts up FLAME_WARN seconds later.
@@ -2254,11 +2257,11 @@
     }
   }
   const FLAME_WARN = .8;
-  function emberRing(W, e, n = 8) {
-    const ex = e.x + e.w / 2, ey = e.y + e.h / 2, p = W.player, toP = Math.atan2(p.y + p.h / 2 - ey, p.x + p.w / 2 - ex);
+  function emberRing(W, e, n = 8, fury) {
+    const ex = e.x + e.w / 2, ey = e.y + e.h / 2, p = W.player, toP = Math.atan2(p.y + p.h / 2 - ey, p.x + p.w / 2 - ex) + (fury ? laneSideOf() * 1.1 : 0);
     for (let k = 0; k < n; k++) {
       const a = k / n * TAU, off = Math.abs(((a - toP) % TAU + TAU + Math.PI) % TAU - Math.PI);
-      if (off < .8) continue;
+      if (off < (fury ? .5 : .8)) continue;
       W.projectiles.push({ x: ex - 6, y: ey - 6, w: 12, h: 12, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, life: 4 });
     }
   }
@@ -2358,10 +2361,10 @@
   // boss's usual routine.
   const FURY_LIB = [
     ['Rock Rain', (W, e, X) => rockRain(W, 4 * X, 12, true)],
-    ['Ember Ring', (W, e, X) => emberRing(W, e, 8 * X)],
+    ['Ember Ring', (W, e, X) => emberRing(W, e, 8 * X, true)],
     ['Fire Patches', W => fireAround(W, true)],
-    ['Arrow Storm', (W, e, X) => { const px = W.player.x + W.player.w / 2; for (let k = -2 * X; k <= 2 * X; k++) { if (Math.abs(k) < 2) continue; const x = px + k * TS * 1.2; W.projectiles.push({ kind: 'arrow', x: x - 5, y: ceilingOver(W, x, W.player.y) + 6, w: 10, h: 6, vx: 0, vy: 140 + Math.abs(k) * 12, g: 500, life: 5 }); } }],
-    ['Geyser Field', W => { const px = W.player.x + W.player.w / 2; for (const d of [-8, -6, -4, 4, 6, 8]) warnAt(W, px + d * TS, fy => ({ x: px + d * TS - 10, y: fy - 20, w: 20, h: 20, vx: 0, vy: -560, g: 600, life: 1.6 })); }],
+    ['Arrow Storm', (W, e, X) => { const px = W.player.x + W.player.w / 2; const side = laneSideOf(); for (let k = -2 * X; k <= 2 * X; k++) { if (Math.abs(k - side * 3) < 1.6) continue; const x = px + k * TS * 1.2; W.projectiles.push({ kind: 'arrow', x: x - 5, y: ceilingOver(W, x, W.player.y) + 6, w: 10, h: 6, vx: 0, vy: 140 + Math.abs(k) * 12, g: 500, life: 5 }); } }],
+    ['Geyser Field', W => { const px = W.player.x + W.player.w / 2; const side = laneSideOf(); for (const d of [-8, -6, -4, -2, 0, 2, 4, 6, 8].filter(d => Math.abs(d - side * 5) > 1.6)) warnAt(W, px + d * TS, fy => ({ x: px + d * TS - 10, y: fy - 20, w: 20, h: 20, vx: 0, vy: -560, g: 600, life: 1.6 })); }],
     ['Crossfire', W => { const y = W.player.y + W.player.h - 10; for (const d of [-1, 1]) for (const k of [0, 1]) shot(W, d < 0 ? arenaRight(W) - 10 : arenaLeft(W) + 10, y - k * TS * 2.6, -d * (190 + k * 40), 0, { w: 14, h: 14 }); }],
     ['Fire Spiral', (W, e, X) => { const ex = e.x + e.w / 2, ey = e.y + e.h / 2, n = 6 * X; for (let k = 0; k < n; k++) { const a = k / n * TAU * 2 + (e.furyN || 0) * .4; shot(W, ex, ey, Math.cos(a) * (110 + k * 6), Math.sin(a) * (110 + k * 6)); } }],
     ['Bubble Field', W => acrossArena(W, 7, x => W.projectiles.push({ kind: 'bubble', x: x - 8, y: floorY(W, x) - 18, w: 16, h: 16, vx: 0, vy: -70, life: 6 }))],
@@ -2369,7 +2372,7 @@
     ['Gear Run', W => { const y = floorY(W, W.player.x) - 20; for (const d of [-1, 1]) for (const k of [0, 1]) W.projectiles.push({ kind: 'gear', x: d < 0 ? arenaRight(W) - 24 : arenaLeft(W) + 6, y: y - k * TS * 2.6, w: 18, h: 18, vx: -d * (200 + k * 60), vy: 0, life: 5 }); }],
     ['Crystal Field', W => acrossArena(W, 8, x => warnAt(W, x, fy => ({ kind: 'crystal', x: x - 6, y: fy - 14, w: 12, h: 12, vx: 0, vy: -560, g: 900, life: 2 })))],
     ['Brood', (W, e) => minionsNear(W, e, 'B', 3)],
-    ['Ceiling Slam', W => { const lo = arenaLeft(W) + TS, hi = arenaRight(W) - TS, gap = Math.max(0, Math.min(11, Math.floor((W.player.x + W.player.w / 2 - lo) / (hi - lo) * 12))); acrossArena(W, 12, (x, k) => { if (Math.abs(k - gap) > 1) W.projectiles.push({ kind: 'rock', x: x - 7, y: ceilingOver(W, x, W.player.y) + 2, w: 14, h: 14, vx: 0, vy: 0, g: 700, life: 4 }); }); }],
+    ['Ceiling Slam', W => { const lo = arenaLeft(W) + TS, hi = arenaRight(W) - TS, at = Math.floor((W.player.x + W.player.w / 2 - lo) / (hi - lo) * 12), want = at + laneSideOf() * 4, gap = Math.max(0, Math.min(11, want < 0 || want > 11 ? at - Math.sign(want - at) * 4 : want)); acrossArena(W, 12, (x, k) => { if (Math.abs(k - gap) > 1) W.projectiles.push({ kind: 'rock', x: x - 7, y: ceilingOver(W, x, W.player.y) + 2, w: 14, h: 14, vx: 0, vy: 0, g: 700, life: 4 }); }); }],
   ];
   const furyKits = {};
   function furyKit(e) {
