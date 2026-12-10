@@ -2234,15 +2234,19 @@
   }
   const arenaRight = W => (W.w - 1) * TS;
   const laneSideOf = () => (Math.random() < .5 ? -1 : 1);
-  function rockRain(W, n, spread, lane) {
-    const p = W.player, px = p.x + p.w / 2, laneSide = laneSideOf();
+  // (The Iron Colossus's rocks are boulders.)
+  const rockSize = e => (e && e.type === '8' ? 40 : 14);
+  function rockRain(W, n, spread, lane, e) {
+    const p = W.player, px = p.x + p.w / 2, laneSide = laneSideOf(), size = rockSize(e);
+    // (A fury's rain always drops one right on you: stand still and it hits.)
+    if (lane) W.projectiles.push({ kind: 'rock', x: px - size / 2, y: ceilingOver(W, px, p.y) + 2, w: size, h: size, vx: 0, vy: 0, g: 800, life: 4 });
     for (let k = 0; k < n; k++) {
       let x = Math.max(arenaLeft(W) + 8, Math.min(arenaRight(W) - 8, px + (k / Math.max(1, n - 1) * 2 - 1) * spread * TS + (Math.random() - .5) * TS));
       // (A fury's rain leaves a lane open a few tiles to one side of you, never right over you: you
       // have to move to it.)
       if (lane && Math.abs(x - (px + laneSide * TS * 4)) < TS * 1.3) continue;
       const top = ceilingOver(W, x, p.y);
-      W.projectiles.push({ kind: 'rock', x: x - 7, y: top + 2, w: 14, h: 14, vx: 0, vy: 0, g: 600 + Math.random() * 400, life: 4 });
+      W.projectiles.push({ kind: 'rock', x: x - size / 2, y: top + 2, w: size, h: size, vx: 0, vy: 0, g: 600 + Math.random() * 400, life: 4 });
       burst(W, x, top + 2, 4, ['#8F81AB', '#5E5173'], 40, 200, 2);
     }
   }
@@ -2264,6 +2268,7 @@
       if (off < (fury ? .5 : .8)) continue;
       W.projectiles.push({ x: ex - 6, y: ey - 6, w: 12, h: 12, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, life: 4 });
     }
+    if (fury) { const a = Math.atan2(p.y + p.h / 2 - ey, p.x + p.w / 2 - ex); W.projectiles.push({ x: ex - 6, y: ey - 6, w: 12, h: 12, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, life: 6 }); }
   }
   // Leap somewhere new with floor under it: half the time near you, else across the arena.
   function furyLeap(W, e) {
@@ -2286,7 +2291,7 @@
   }
   function furySlam(W, e) {
     shock(W, e, [[-1, 280], [1, 280]]);
-    rockRain(W, 2 * FURY_X, 6, true);
+    rockRain(W, 2 * FURY_X, 6, true, e);
     ring(W, e.x + e.w / 2, e.y + e.h, e.w * 1.5, '255,77,61', .4);
     burst(W, e.x + e.w / 2, e.y + e.h, 20, ['#FF4D3D', '#FFB547', '#9A8FBF'], 220, 400, 3);
     W.shake = Math.max(W.shake, .45); W.emit('stomp', { type: e.type });
@@ -2360,24 +2365,26 @@
   // regular ones (rocks, fire, embers) and its own (the Powder King's bombs, the Widow's webs, the
   // Storm Roc's feathers...), each FURY_X times as big as in a boss's usual routine, and each
   // leaving a way through (a lane or a gap off to one side of you, or a warning).
+  // A shot straight at you (so every lash can hit someone who stands still).
+  const aimedAt = (W, e, extra) => { const p = W.player, ex = e.x + e.w / 2, ey = e.y + e.h / 2, a = Math.atan2(p.y + p.h / 2 - ey, p.x + p.w / 2 - ex); shot(W, ex, ey, Math.cos(a) * 200, Math.sin(a) * 200, { life: 6, ...extra }); };
   const laneAt = (W, side, off = 4) => W.player.x + W.player.w / 2 + side * TS * off;
   const brood = t => (W, e) => minionsNear(W, e, t, 3);
   const FURY_LIB = {
-    rocks: ['Rock Rain', (W, e, X) => rockRain(W, 4 * X, 12, true)],
+    rocks: ['Rock Rain', (W, e, X) => rockRain(W, 4 * X, 12, true, e)],
     embers: ['Ember Ring', (W, e, X) => emberRing(W, e, 8 * X, true)],
     fire: ['Fire Patches', W => fireAround(W, true)],
-    slam: ['Ceiling Slam', W => { const lo = arenaLeft(W) + TS, hi = arenaRight(W) - TS, at = Math.floor((W.player.x + W.player.w / 2 - lo) / (hi - lo) * 12), want = at + laneSideOf() * 4, gap = Math.max(0, Math.min(11, want < 0 || want > 11 ? at - Math.sign(want - at) * 4 : want)); acrossArena(W, 12, (x, k) => { if (Math.abs(k - gap) > 1) W.projectiles.push({ kind: 'rock', x: x - 7, y: ceilingOver(W, x, W.player.y) + 2, w: 14, h: 14, vx: 0, vy: 0, g: 700, life: 4 }); }); }],
+    slam: ['Ceiling Slam', (W, e) => { const size = rockSize(e), px0 = W.player.x + W.player.w / 2; W.projectiles.push({ kind: 'rock', x: px0 - size / 2, y: ceilingOver(W, px0, W.player.y) + 2, w: size, h: size, vx: 0, vy: 0, g: 700, life: 4 }); const lo = arenaLeft(W) + TS, hi = arenaRight(W) - TS, at = Math.floor((W.player.x + W.player.w / 2 - lo) / (hi - lo) * 12), want = at + laneSideOf() * 4, gap = Math.max(0, Math.min(11, want < 0 || want > 11 ? at - Math.sign(want - at) * 4 : want)); acrossArena(W, 12, (x, k) => { if (Math.abs(k - gap) > 1) W.projectiles.push({ kind: 'rock', x: x - size / 2, y: ceilingOver(W, x, W.player.y) + 2, w: size, h: size, vx: 0, vy: 0, g: 700, life: 4 }); }); }],
     bombs: ['Bomb Barrage', (W, e, X) => { const lane = laneAt(W, laneSideOf()), px = W.player.x + W.player.w / 2, put = x => W.projectiles.push({ kind: 'bomb', fury: true, x: x - 6, y: ceilingOver(W, x, W.player.y) + 8, w: 12, h: 12, vx: 0, vy: 0, g: 700, life: 4 }); put(px); acrossArena(W, 3 * X, x => { if (Math.abs(x - lane) > TS * 1.5 && Math.abs(x - px) > TS) put(x); }); }],
     arrows: ['Arrow Storm', (W, e, X) => { const px = W.player.x + W.player.w / 2, side = laneSideOf(); for (let k = -2 * X; k <= 2 * X; k++) { if (Math.abs(k - side * 3) < 1.6) continue; const x = px + k * TS * 1.2; W.projectiles.push({ kind: 'arrow', x: x - 5, y: ceilingOver(W, x, W.player.y) + 6, w: 10, h: 6, vx: 0, vy: 140 + Math.abs(k) * 12, g: 500, life: 5 }); } }],
     geysers: ['Geyser Field', W => { const px = W.player.x + W.player.w / 2, side = laneSideOf(); for (const d of [-8, -6, -4, -2, 0, 2, 4, 6, 8].filter(d => Math.abs(d - side * 5) > 1.6)) warnAt(W, px + d * TS, fy => ({ x: px + d * TS - 10, y: fy - 20, w: 20, h: 20, vx: 0, vy: -560, g: 600, life: 1.6 })); }],
     crossfire: ['Crossfire', W => { const y = W.player.y + W.player.h - 10; for (const d of [-1, 1]) for (const k of [0, 1]) shot(W, d < 0 ? arenaRight(W) - 10 : arenaLeft(W) + 10, y - k * TS * 2.6, -d * (190 + k * 40), 0, { w: 14, h: 14 }); }],
-    spiral: ['Fire Spiral', (W, e, X) => { const ex = e.x + e.w / 2, ey = e.y + e.h / 2, n = 6 * X; for (let k = 0; k < n; k++) { const a = k / n * TAU * 2 + (e.furyN || 0) * .4; shot(W, ex, ey, Math.cos(a) * (110 + k * 6), Math.sin(a) * (110 + k * 6)); } }],
-    bubbles: ['Bubble Field', W => acrossArena(W, 7, x => W.projectiles.push({ kind: 'bubble', x: x - 8, y: floorY(W, x) - 18, w: 16, h: 16, vx: 0, vy: -70, life: 6 }))],
-    seeds: ['Seed Fan', (W, e, X) => { const ex = e.x + e.w / 2; for (let k = -3 * X / 2; k <= 3 * X / 2; k++) W.projectiles.push({ kind: 'seed', x: ex - 4, y: e.y + 6, w: 8, h: 8, vx: k * 45, vy: -480 + Math.abs(k) * 18, g: 900, life: 3 }); }],
+    spiral: ['Fire Spiral', (W, e, X) => { const ex = e.x + e.w / 2, ey = e.y + e.h / 2, n = 6 * X; for (let k = 0; k < n; k++) { const a = k / n * TAU * 2 + (e.furyN || 0) * .4; shot(W, ex, ey, Math.cos(a) * (110 + k * 6), Math.sin(a) * (110 + k * 6)); } aimedAt(W, e); }],
+    bubbles: ['Bubble Field', W => { const mk = x => W.projectiles.push({ kind: 'bubble', x: x - 8, y: floorY(W, x) - 18, w: 16, h: 16, vx: 0, vy: -70, life: 6 }); mk(W.player.x + W.player.w / 2); acrossArena(W, 7, mk); }],
+    seeds: ['Seed Fan', (W, e, X) => { const ex = e.x + e.w / 2; for (let k = -3 * X / 2; k <= 3 * X / 2; k++) W.projectiles.push({ kind: 'seed', x: ex - 4, y: e.y + 6, w: 8, h: 8, vx: k * 45, vy: -480 + Math.abs(k) * 18, g: 900, life: 3 }); aimedAt(W, e, { kind: 'seed', w: 8, h: 8 }); }],
     gears: ['Gear Run', W => { const y = floorY(W, W.player.x) - 20; for (const d of [-1, 1]) for (const k of [0, 1]) W.projectiles.push({ kind: 'gear', x: d < 0 ? arenaRight(W) - 24 : arenaLeft(W) + 6, y: y - k * TS * 2.6, w: 18, h: 18, vx: -d * (200 + k * 60), vy: 0, life: 5 }); }],
-    crystals: ['Crystal Field', W => acrossArena(W, 8, x => warnAt(W, x, fy => ({ kind: 'crystal', x: x - 6, y: fy - 14, w: 12, h: 12, vx: 0, vy: -560, g: 900, life: 2 })))],
-    webs: ['Web Net', (W, e, X) => { const ex = e.x + e.w / 2; for (let k = -X; k <= X; k++) W.projectiles.push({ kind: 'web', x: ex - 7, y: e.y + e.h, w: 14, h: 14, vx: k * 80, vy: 160, life: 4 }); }],
-    feathers: ['Feather Gale', W => { const lane = laneAt(W, laneSideOf(), 5); acrossArena(W, 12, x => { if (Math.abs(x - lane) > TS * 1.5) W.projectiles.push({ kind: 'feather', x: x - 5, y: ceilingOver(W, x, W.player.y) + 6, w: 10, h: 10, vx: 60, vy: 120, g: 250, life: 5 }); }); }],
+    crystals: ['Crystal Field', W => { const mk = x => warnAt(W, x, fy => ({ kind: 'crystal', x: x - 6, y: fy - 14, w: 12, h: 12, vx: 0, vy: -560, g: 900, life: 2 })); mk(W.player.x + W.player.w / 2); acrossArena(W, 8, mk); }],
+    webs: ['Web Net', (W, e, X) => { const ex = e.x + e.w / 2; for (let k = -X; k <= X; k++) W.projectiles.push({ kind: 'web', x: ex - 7, y: e.y + e.h, w: 14, h: 14, vx: k * 80, vy: 160, life: 4 }); aimedAt(W, e, { kind: 'web', w: 14, h: 14 }); }],
+    feathers: ['Feather Gale', W => { const lane = laneAt(W, laneSideOf(), 5), px = W.player.x + W.player.w / 2; W.projectiles.push({ kind: 'feather', x: px - 5, y: ceilingOver(W, px, W.player.y) + 6, w: 10, h: 10, vx: 0, vy: 140, g: 250, life: 5 }); acrossArena(W, 12, x => { if (Math.abs(x - lane) > TS * 1.5) W.projectiles.push({ kind: 'feather', x: x - 5, y: ceilingOver(W, x, W.player.y) + 6, w: 10, h: 10, vx: 60, vy: 120, g: 250, life: 5 }); }); }],
     dark: ['Dark Tide', W => { const y = W.player.y + W.player.h - 12; for (const d of [-1, 1]) for (const k of [0, 1]) shot(W, d < 0 ? arenaRight(W) - 10 : arenaLeft(W) + 10, y - k * TS * 2.6, -d * 210, 0, { kind: 'void', w: 14, h: 14 }); }],
     rising: ['Rising Dark', W => { const px = W.player.x + W.player.w / 2, side = laneSideOf(); for (const d of [-8, -6, -4, -2, 0, 2, 4, 6, 8].filter(d => Math.abs(d - side * 5) > 1.6)) warnAt(W, px + d * TS, fy => ({ kind: 'void', x: px + d * TS - 7, y: fy - 14, w: 14, h: 14, vx: 0, vy: -420, g: 500, life: 2.4 })); }],
     wasps: ['Hive', brood('W')], bats: ['Brood', brood('B')], sparks: ['Spark Split', brood('Z')], wraiths: ['Phantoms', brood('G')], frogs: ['Frog Rain', brood('J')],
