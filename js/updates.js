@@ -7,6 +7,7 @@
   const LF = window.LF;
   LF.UPDATES = [
     { date: '2026-12-06', title: 'Storm Parkour', items: [
+      'Gun tiers: every gun has three tiers; buy the next with ammo in your items and it gets stronger: a bigger magazine (x1.25, then x1.5), faster fire (x1.15, x1.3), faster reloads (x.85, x.7) and harder hits (x1.5, x2 damage). Practice: every gun at tier 3.',
       'Guns: pick your gun in your items (Tab on the map) and buy more with ammo (bank first, then what you carry): Pistol (free, 12 rounds), Revolver (6 hard-flying rounds), SMG (30), Burst Rifle (three rounds a pull), Shotgun (6 shells of five pellets, short range) and Sawed-off (two barrels of eight). A shot uses a round from the gun’s magazine, not your ammo; reloading (T, or just firing on empty) takes a moment and costs 1 ammo. The HUD shows the rounds in your gun, not your ammo. A blast of pellets counts as one shot. The kill shot, laser and explosives still cost ammo. Practice: every gun is yours. Each gun lists its fire rate in shots a second.',
       'Star coins are just coins now.',
       'Eating an apple from your items takes holding H for 0.75 seconds (hold on and you keep eating, one every 0.75 seconds, till you’re full or out); you move at half speed while you eat, and nothing interrupts you. Apples picked up in a level still heal at once.',

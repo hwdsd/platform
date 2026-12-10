@@ -1246,12 +1246,22 @@
   let gunsOwned = store.get('guns', ['pistol']).filter(g => LF.GUNS[g]);
   if (!gunsOwned.includes('pistol')) gunsOwned.unshift('pistol');
   const curGun = () => { const g = practice ? store.get('gunP', 'pistol') : store.get('gun', 'pistol'); return LF.GUNS[g] && (practice || gunsOwned.includes(g)) ? g : 'pistol'; };
-  const gunsHTML = () => `<div class="inv-bank"><span class="inv-icon">🔫</span><div><b>Guns</b><small>A gun holds a magazine; every shot uses a round, and a reload (<kbd>T</kbd>, or just firing on empty) costs 1 ammo. Buy guns with ammo (bank first, then what you carry). You have ${ammoHave()} ammo.${practice ? ' Practice: every gun is yours.' : ''}</small></div>
+  let gunTiers = store.get('gunTiers', {});
+  const tierOf = id => (practice ? 3 : Math.max(1, Math.min(3, gunTiers[id] || 1)));
+  const rateOf = st => (st.burst ? st.burst / (st.cool + (st.burst - 1) * .07) : 1 / st.cool).toFixed(1);
+  const gunsHTML = () => `<div class="inv-bank"><span class="inv-icon">🔫</span><div><b>Guns</b><small>A gun holds a magazine; every shot uses a round, and a reload (<kbd>T</kbd>, or just firing on empty) costs 1 ammo. Buy guns, and up to three tiers of each (a bigger magazine, faster fire and reload, harder hits), with ammo (bank first, then what you carry). You have ${ammoHave()} ammo.${practice ? ' Practice: every gun is yours, at its top tier.' : ''}</small></div>
     <div class="bank-btns">${Object.entries(LF.GUNS).map(([id, g]) => {
-      const own = practice || gunsOwned.includes(id), on = curGun() === id;
+      const own = practice || gunsOwned.includes(id), on = curGun() === id, t = tierOf(id), st = LF.gunStats(id, t), nxt = !practice && own && t < 3 ? g.up[t - 1] : 0;
       const label = on ? 'Equipped' : own ? 'Equip' : `Buy · ${g.price} ammo`;
-      return `<button class="mini${on ? ' on' : ''}" data-gun="${id}" ${on || (!own && (hardcore || ammoHave() < g.price)) ? 'disabled' : ''} title="${esc(g.note)} · fire rate ${(g.burst ? g.burst / (g.cool + (g.burst - 1) * .07) : 1 / g.cool).toFixed(1)} shots a second · reload ${g.reload}s">${esc(g.name)} · ${g.mag}${g.pellets > 1 ? ' · ' + g.pellets + ' pellets' : ''}${g.burst ? ' · burst' : ''} · ${(g.burst ? g.burst / (g.cool + (g.burst - 1) * .07) : 1 / g.cool).toFixed(1)} shots/s · ${label}</button>`;
+      const info = `${g.note} · tier ${t}: ${st.mag} rounds, ${rateOf(st)} shots a second, reload ${st.reload.toFixed(2)}s, ${st.dmg}x damage`;
+      return `<button class="mini${on ? ' on' : ''}" data-gun="${id}" ${on || (!own && (hardcore || ammoHave() < g.price)) ? 'disabled' : ''} title="${esc(info)}">${esc(g.name)} ${'★'.repeat(t)}${'☆'.repeat(3 - t)} · ${st.mag}${g.pellets > 1 ? ' · ' + g.pellets + ' pellets' : ''}${g.burst ? ' · burst' : ''} · ${rateOf(st)} shots/s · ${label}</button>${nxt ? `<button class="mini" data-gunup="${id}" ${hardcore || ammoHave() < nxt ? 'disabled' : ''}>▲ tier ${t + 1} · ${nxt} ammo</button>` : ''}`;
     }).join('')}</div></div>`;
+  function gunUp(id) {
+    const g = LF.GUNS[id], t = tierOf(id);
+    if (!g || practice || hardcore || !gunsOwned.includes(id) || t >= 3 || ammoHave() < g.up[t - 1]) return;
+    payAmmo(g.up[t - 1]); gunTiers = { ...gunTiers, [id]: t + 1 }; store.set('gunTiers', gunTiers); SFX.ammo && SFX.ammo();
+    flash(`${g.name} is tier ${t + 1}`); renderInventory();
+  }
   function gunAction(id) {
     const g = LF.GUNS[id]; if (!g) return;
     if (practice) store.set('gunP', id);
@@ -1280,6 +1290,7 @@
     </div>`;
     $('inv-close').addEventListener('click', closeInventory);
     for (const b of $('inv').querySelectorAll('[data-gun]')) b.addEventListener('click', () => gunAction(b.dataset.gun));
+    for (const b of $('inv').querySelectorAll('[data-gunup]')) b.addEventListener('click', () => gunUp(b.dataset.gunup));
     for (const b of $('inv').querySelectorAll('[data-use]')) b.addEventListener('click', () => useItem(b.dataset.use));
     for (const b of $('inv').querySelectorAll('[data-bank]')) b.addEventListener('click', () => moveAmmo(b.dataset.bank));
     for (const b of $('inv').querySelectorAll('[data-putback]')) b.addEventListener('click', () => putBack(b.dataset.putback));
@@ -1465,7 +1476,7 @@
       withPowers = { ...withPowers, toMapOnDeath: true, ...(mw && mw.index === ctx.index ? { resume: mw } : {}) };
       if (!mw || mw.index !== ctx.index) store.set('midway', null);
     }
-    withPowers = { ...withPowers, gun: curGun() };
+    withPowers = { ...withPowers, gun: curGun(), gunTier: tierOf(curGun()) };
     if (ctx.kind === 'practice') withPowers = { ...withPowers, carryAmmo: 40, ...(practiceCarry ? { powers: practiceCarry } : {}) };
     // Every level but a timed one (a Fruit Grove) has a clock set by how long it is (see
     // clockFor), and a tower's boss arena adds 100 seconds more (a castle's, 200); not in
@@ -1966,7 +1977,7 @@
     const lit = W.lanterns.filter(l => l.lit).length, open = W.door && W.door.open;
     const p = W.player;
     const boss = W.enemies.find(e => e.alive && e.awake && LF.isBoss(e));
-    const key = `${lit}|${Math.floor(W.time * 10)}|${W.falls}|${open}|${Object.values(LF.powerFlags(p)).join('')}|${p.ammo}|${p.mag}|${p.reloadT > 0}|${p.gun}|${Math.ceil(p.hp)}|${inventory.a}|${JSON.stringify(p.keys)}|${boss ? boss.type + boss.hp : ''}|${W.coins.filter(c => c.taken).length}`;
+    const key = `${lit}|${Math.floor(W.time * 10)}|${W.falls}|${open}|${Object.values(LF.powerFlags(p)).join('')}|${p.ammo}|${p.mag}|${p.reloadT > 0}|${p.gun}${p.gunTier}|${Math.ceil(p.hp)}|${inventory.a}|${JSON.stringify(p.keys)}|${boss ? boss.type + boss.hp : ''}|${W.coins.filter(c => c.taken).length}`;
     if (key === hudCache) return;
     hudCache = key;
     // With no lanterns (a boss arena, or Hardcore) the door is all there is to show.
@@ -1990,9 +2001,9 @@
     // (A coin you have is a gold disc; one picked up this run, not yours till you finish, a
     // pulsing gold ring; one still out there, an empty ring.)
     if (W.coins.length) $('hud-coins').innerHTML = W.coins.map(c => `<i class="hc ${c.had ? 'have' : c.taken ? 'new' : 'none'}" title="${c.had ? 'got it' : c.taken ? 'picked up: yours when you finish' : 'not found yet'}">★</i>`).join('');
-    const gn = LF.GUNS[p.gun] || LF.GUNS.pistol;
+    const gn = LF.gunStats(p.gun, p.gunTier);
     $('hud-ammo').textContent = W.def.noAmmo ? 'stomp!' : p.reloadT > 0 ? '…' : `${p.mag}/${gn.mag}`;
-    $('hud-ammo-wrap').title = `${gn.name} (${(gn.burst ? gn.burst / (gn.cool + (gn.burst - 1) * .07) : 1 / gn.cool).toFixed(1)} shots/s): ${p.mag} in the magazine · reload (T) costs 1 ammo · ${p.ammo} ammo in all`;
+    $('hud-ammo-wrap').title = `${gn.name} ${'★'.repeat(gn.tier)} (${rateOf(gn)} shots/s): ${p.mag} in the magazine · reload (T) costs 1 ammo · ${p.ammo} ammo in all`;
     const held = Object.keys(p.keys);
     $('hud-keys-wrap').hidden = !held.length;
     $('hud-keys').innerHTML = held.map(k => `<i style="color:${LF.KEYS[k].color}">${LF.KEYS[k].name.split(' ')[0]}</i>`).join('');

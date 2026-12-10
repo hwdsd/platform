@@ -58,12 +58,19 @@
   // spread; speed: of the bullet (times usual); life: how far it flies (seconds); burst: a burst of
   // that many rounds a pull; price: ammo.
   const GUNS = LF.GUNS = {
-    pistol: { name: 'Pistol', mag: 12, cool: .16, pellets: 1, fan: 0, speed: 1, life: 1.1, reload: .8, price: 0, note: 'steady and free' },
-    revolver: { name: 'Revolver', mag: 6, cool: .38, pellets: 1, fan: 0, speed: 1.5, life: 1.2, reload: 1.1, price: 40, note: 'six fast, hard-flying rounds' },
-    smg: { name: 'SMG', mag: 30, cool: .075, pellets: 1, fan: 0, jitter: 1.2, speed: 1.05, life: 1, reload: 1.2, price: 80, note: 'thirty rounds, hold to spray' },
-    burst: { name: 'Burst Rifle', mag: 24, cool: .42, pellets: 1, fan: 0, speed: 1.2, life: 1.1, reload: 1.1, burst: 3, price: 100, note: 'three rounds a pull' },
-    shotgun: { name: 'Shotgun', mag: 6, cool: .7, pellets: 5, fan: 1.6, speed: .95, life: .38, reload: 1.4, price: 120, note: 'five pellets, short range' },
-    sawedoff: { name: 'Sawed-off', mag: 2, cool: .45, pellets: 8, fan: 2.8, speed: .9, life: .26, reload: 1, price: 90, note: 'two barrels, a wide close blast' },
+    pistol: { name: 'Pistol', mag: 12, cool: .16, pellets: 1, fan: 0, speed: 1, life: 1.1, reload: .8, price: 0, up: [30, 90], note: 'steady and free' },
+    revolver: { name: 'Revolver', mag: 6, cool: .38, pellets: 1, fan: 0, speed: 1.5, life: 1.2, reload: 1.1, price: 40, up: [60, 150], note: 'six fast, hard-flying rounds' },
+    smg: { name: 'SMG', mag: 30, cool: .075, pellets: 1, fan: 0, jitter: 1.2, speed: 1.05, life: 1, reload: 1.2, price: 80, up: [100, 200], note: 'thirty rounds, hold to spray' },
+    burst: { name: 'Burst Rifle', mag: 24, cool: .42, pellets: 1, fan: 0, speed: 1.2, life: 1.1, reload: 1.1, burst: 3, price: 100, up: [120, 240], note: 'three rounds a pull' },
+    shotgun: { name: 'Shotgun', mag: 6, cool: .7, pellets: 5, fan: 1.6, speed: .95, life: .38, reload: 1.4, price: 120, up: [150, 300], note: 'five pellets, short range' },
+    sawedoff: { name: 'Sawed-off', mag: 2, cool: .45, pellets: 8, fan: 2.8, speed: .9, life: .26, reload: 1, price: 90, up: [110, 220], note: 'two barrels, a wide close blast' },
+  };
+  // Every gun has three tiers: buy the next (`up`: the ammo for tier 2, then tier 3) and it gets
+  // stronger: bigger magazine (x1.25, x1.5), faster fire (x1.15, x1.3), faster reload (x.85, x.7) and
+  // harder hits (x1.5, x2 damage).
+  LF.gunStats = (id, tier = 1) => {
+    const g = GUNS[id] || GUNS.pistol, t = Math.max(1, Math.min(3, tier | 0 || 1)) - 1;
+    return { ...g, tier: t + 1, mag: Math.round(g.mag * [1, 1.25, 1.5][t]), cool: g.cool / [1, 1.15, 1.3][t], reload: g.reload * [1, .85, .7][t], dmg: [1, 1.5, 2][t] };
   };
   const BLINK = LF.BLINK = 2, CONVEY = 110, BULLET = 620, AMMO = { q: 3, Q: 10, $: 25 };
   const TAU = Math.PI * 2;
@@ -483,7 +490,8 @@
       for (const [dx, dy, lw] of def.ride.ledges || []) W.plats.push({ kind: 'rideLedge', ride: W.ride, dx0: dx * TS, dy0: dy * TS, w: lw * TS, h: 10, x: W.ride.x + dx * TS, y: W.ride.y + dy * TS, prevY: W.ride.y + dy * TS, dx: 0, dy: 0 });
     }
     W.player.gun = LF.GUNS[def.gun] ? def.gun : 'pistol';
-    W.player.mag = LF.GUNS[W.player.gun].mag;   // (a full magazine at the start of a level)
+    W.player.gunTier = Math.max(1, Math.min(3, def.gunTier | 0 || 1));
+    W.player.mag = LF.gunStats(W.player.gun, W.player.gunTier).mag;   // (a full magazine at the start of a level)
     W.player.ammo = playerTune(def).ammo;
     // Ammo brought from the last level, on top of the level's own.
     if (def.carryAmmo) W.player.ammo += def.carryAmmo;
@@ -1558,7 +1566,7 @@
         if (!e.alive || e.phased || !overlap({ x: b.x - 4 * b.s, y: b.y - 2 * b.s, w: 8 * b.s, h: 4 * b.s }, e)) continue;
         b.life = 0;
         if (b.kill) { shootEnemy(W, e, Math.sign(b.vx), b.id, 'KO', 999, b.s); ring(W, e.x + e.w / 2, e.y + e.h / 2, 40 * b.s, '229,72,77', .3); break; }
-        shootEnemy(W, e, Math.sign(b.vx), b.id, 'zap', b.s);
+        shootEnemy(W, e, Math.sign(b.vx), b.id, 'zap', b.s * (b.dmg || 1));
         splash(W, e.x + e.w / 2, e.y + e.h / 2, Math.sign(b.vx), e, b.s, b.id);
         break;
       }
@@ -3836,7 +3844,7 @@
       for (const q of W.projectiles) if (q.kind !== 'flame' && q.kind !== 'warn' && q.x + q.w > lo && q.x < hi && q.y < g.y + half && q.y + q.h > g.y - half) q.life = 0;
     }
     // The gun: a magazine, and a reload (T) that costs 1 ammo.
-    const gun = GUNS[p.gun] || GUNS.pistol;
+    const gun = LF.gunStats(p.gun, p.gunTier);
     if (p.mag == null) p.mag = gun.mag;
     if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) { p.reloadT = 0; p.mag = gun.mag; W.emit('ammotick'); W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'loaded', life: .6, c: '#9FF07A' }); } }
     const reload = quiet => {
@@ -3854,7 +3862,7 @@
         const id = gunShot(W);   // (one id for the whole blast of pellets)
         for (let k = 0; k < gun.pellets; k++) {
           const f = gun.pellets > 1 ? (k / (gun.pellets - 1) * 2 - 1) * gun.fan : gun.jitter ? (Math.random() - .5) * gun.jitter : 0;
-          W.bullets.push({ id, x: g.x, y: g.y, vx: p.face * BULLET * gun.speed, vy: sp * 70 + f * 100, life: gun.life, s });
+          W.bullets.push({ id, x: g.x, y: g.y, vx: p.face * BULLET * gun.speed, vy: sp * 70 + f * 100, life: gun.life, s, dmg: gun.dmg });
         }
       }
       p.vx -= p.face * 40 * (gun.pellets > 1 ? 2 : 1);
