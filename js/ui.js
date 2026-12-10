@@ -1250,7 +1250,7 @@
     <div class="bank-btns">${Object.entries(LF.GUNS).map(([id, g]) => {
       const own = practice || gunsOwned.includes(id), on = curGun() === id;
       const label = on ? 'Equipped' : own ? 'Equip' : `Buy · ${g.price} ammo`;
-      return `<button class="mini${on ? ' on' : ''}" data-gun="${id}" ${on || (!own && (hardcore || ammoHave() < g.price)) ? 'disabled' : ''} title="${esc(g.note)}">${esc(g.name)} · ${g.mag}${g.pellets > 1 ? ' · ' + g.pellets + ' pellets' : ''}${g.burst ? ' · burst' : ''} · ${label}</button>`;
+      return `<button class="mini${on ? ' on' : ''}" data-gun="${id}" ${on || (!own && (hardcore || ammoHave() < g.price)) ? 'disabled' : ''} title="${esc(g.note)} · fire rate ${(g.burst ? g.burst / (g.cool + (g.burst - 1) * .07) : 1 / g.cool).toFixed(1)} shots a second · reload ${g.reload}s">${esc(g.name)} · ${g.mag}${g.pellets > 1 ? ' · ' + g.pellets + ' pellets' : ''}${g.burst ? ' · burst' : ''} · ${(g.burst ? g.burst / (g.cool + (g.burst - 1) * .07) : 1 / g.cool).toFixed(1)} shots/s · ${label}</button>`;
     }).join('')}</div></div>`;
   function gunAction(id) {
     const g = LF.GUNS[id]; if (!g) return;
@@ -1992,7 +1992,7 @@
     if (W.coins.length) $('hud-coins').innerHTML = W.coins.map(c => `<i class="hc ${c.had ? 'have' : c.taken ? 'new' : 'none'}" title="${c.had ? 'got it' : c.taken ? 'picked up: yours when you finish' : 'not found yet'}">★</i>`).join('');
     const gn = LF.GUNS[p.gun] || LF.GUNS.pistol;
     $('hud-ammo').textContent = W.def.noAmmo ? 'stomp!' : p.reloadT > 0 ? '…' : `${p.mag}/${gn.mag}`;
-    $('hud-ammo-wrap').title = `${gn.name}: ${p.mag} in the magazine · reload (T) costs 1 ammo · ${p.ammo} ammo in all`;
+    $('hud-ammo-wrap').title = `${gn.name} (${(gn.burst ? gn.burst / (gn.cool + (gn.burst - 1) * .07) : 1 / gn.cool).toFixed(1)} shots/s): ${p.mag} in the magazine · reload (T) costs 1 ammo · ${p.ammo} ammo in all`;
     const held = Object.keys(p.keys);
     $('hud-keys-wrap').hidden = !held.length;
     $('hud-keys').innerHTML = held.map(k => `<i style="color:${LF.KEYS[k].color}">${LF.KEYS[k].name.split(' ')[0]}</i>`).join('');
