@@ -66,6 +66,7 @@
     machinegun: { name: 'Machine Gun', mag: 60, cool: .06, pellets: 1, fan: 0, jitter: 1.6, speed: 1.1, life: 1.1, reload: 1.7, price: 220, up: [220, 440], note: 'sixty rounds, hold to hose' },
     autoshotgun: { name: 'Auto Shotgun', mag: 24, cool: .3, pellets: 5, fan: 1.8, speed: .95, life: .4, reload: 1.8, price: 260, up: [260, 520], note: 'a shotgun that keeps firing' },
     minigun: { name: 'Minigun', mag: 150, cool: .035, pellets: 1, fan: 0, jitter: 2.6, speed: 1.1, life: 1.1, reload: 2.6, price: 400, up: [400, 800], note: 'a wall of rounds' },
+    op: { name: 'The OP', mag: 300, cool: .025, pellets: 4, fan: 1.1, jitter: 0, speed: 1.4, life: 1.1, reload: .4, dmg: 3, price: 10000, up: [20000, 30000], note: 'better than every other gun at its top tier: 300 rounds, four-round bursts of hits at 40 a second, triple damage' },
     burst: { name: 'Burst Rifle', mag: 24, cool: .42, pellets: 1, fan: 0, speed: 1.2, life: 1.1, reload: 1.1, burst: 3, price: 100, up: [120, 240], note: 'three rounds a pull' },
     shotgun: { name: 'Shotgun', mag: 20, cool: .7, pellets: 5, fan: 1.6, speed: .95, life: .38, reload: 1.4, price: 120, up: [150, 300], note: 'five pellets, short range' },
     sawedoff: { name: 'Sawed-off', mag: 20, cool: .45, pellets: 8, fan: 2.8, speed: .9, life: .26, reload: 1, price: 90, up: [110, 220], note: 'two barrels, a wide close blast' },
@@ -79,7 +80,7 @@
     // (Every gun's shots fly the same distance, GUN_RANGE pixels (the pistol's: 1.1 seconds at the usual
     // speed); only a tier upgrade makes them fly further (x1.15, x1.3). Faster bullets just get there sooner.)
     const range = GUN_RANGE * [1, 1.15, 1.3][t];
-    return { ...g, tier: t + 1, mag: Math.round(g.mag * [1, 1.25, 1.5][t]), cool: g.cool / [1, 1.15, 1.3][t], reload: g.reload * [1, .85, .7][t], dmg: [1, 1.5, 2][t], range, life: range / (BULLET * g.speed) };
+    return { ...g, tier: t + 1, mag: Math.round(g.mag * [1, 1.25, 1.5][t]), cool: g.cool / [1, 1.15, 1.3][t], reload: g.reload * [1, .85, .7][t], dmg: (g.dmg || 1) * [1, 1.5, 2][t], range, life: range / (BULLET * g.speed) };
   };
   const BLINK = LF.BLINK = 2, CONVEY = 110, BULLET = 620, AMMO = { q: 3, Q: 10, $: 25 };
   const TAU = Math.PI * 2;
