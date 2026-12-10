@@ -123,7 +123,7 @@
   // Health: you have HP (100, and 50 more for each green apple you hold); a hit takes off the
   // damage of whatever hit you (ENEMY_DMG, or the hazard's own), and at none you die. Health
   // comes back only from apples (APPLE_HEAL each) and a yellow apple's regeneration.
-  const HP = LF.HP = 100, RIPE_HP = 50, APPLE_HEAL = LF.APPLE_HEAL = 25;
+  const HP = LF.HP = 100, RIPE_HP = 50, APPLE_HEAL = LF.APPLE_HEAL = 25, EAT_TIME = LF.EAT_TIME = .75;   // (an apple takes EAT_TIME seconds to eat: a hit in that time spoils it)
   const LAVA_DMG = 99, HORDE_DMG = 99;   // (lava and the horde: nearly all you have)
   // ...and they throw you: LAUNCH_TILES high (or, the horde sometimes, that far sideways).
   const LAUNCH_TILES = 10;
@@ -773,6 +773,7 @@
       W.shake = .12; W.emit('shield');
       return;
     }
+    spoilEating(W, p);
     if (p.hp > dmg) {
       // (Knocked upwards, straight up, out of whatever hit you.)
       p.hp -= dmg; p.inv = 1; p.vy = -560; p.jumping = false; p.hit = .3;
@@ -785,14 +786,39 @@
     p.hp = 0; return kill(W);
   }
   // Eating an apple from your items in a level (H): false at full health.
+  // It takes EAT_TIME seconds: the apple's eaten (and the HP come) when they're up; a hit in
+  // between interrupts it (the apple isn't used). Returns false at full health, 'busy' if you're
+  // already eating one, else true (started; the UI takes the apple from your items on 'ate').
   LF.eatApple = W => {
     const p = W.player;
-    if (p.dead || W.cleared || !LF.heal(p, APPLE_HEAL)) return false;
-    burst(W, p.x + p.w / 2, p.y + p.h / 2, 14, ['#E5484D', '#9FF07A', '#FFF6C2'], 120, 100, 2.5);
-    W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: `+${APPLE_HEAL} HP`, life: 1, c: '#9FF07A' });
-    W.emit('fruit', { type: 'a' });
+    if (p.dead || W.cleared || (p.hp ?? LF.maxHp(p)) >= LF.maxHp(p)) return false;
+    if (p.eating) return 'busy';
+    p.eating = { t: EAT_TIME, item: true };
+    W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'eating…', life: EAT_TIME, c: '#FFE2A8' });
     return true;
   };
+  // The eating's done (or spoiled by a hit).
+  function stepEating(W, p, dt) {
+    const e = p.eating;
+    if (!e) return;
+    if (p.dead) { p.eating = null; return; }
+    e.t -= dt;
+    if (Math.random() < dt * 20) W.particles.push({ x: p.x + p.w / 2 + (Math.random() - .5) * 10, y: p.y + 6, vx: 0, vy: -30, life: .3, max: .3, c: '#E5484D', size: 2, g: 0 });
+    if (e.t > 0) return;
+    p.eating = null;
+    LF.heal(p, APPLE_HEAL);
+    burst(W, p.x + p.w / 2, p.y + p.h / 2, 14, ['#E5484D', '#9FF07A', '#FFF6C2'], 120, 100, 2.5);
+    W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: `+${APPLE_HEAL} HP`, life: 1, c: '#9FF07A' });
+    if (e.fruit) { W.got.a = (W.got.a || 0) + 1; W.emit('fruit', { type: 'a' }); }
+    else { W.emit('fruit', { type: 'a' }); W.emit('ate'); }
+  }
+  function spoilEating(W, p) {
+    const e = p.eating;
+    if (!e) return;
+    p.eating = null;
+    if (e.fruit) { e.fruit.taken = false; e.fruit.regrow = 0; e.fruit.pop = 1; }
+    W.floaters.push({ x: p.x + p.w / 2, y: p.y - 14, t: 'interrupted!', life: 1, c: '#FF8A8A' });
+  }
 
   // The tomato: a hit that would take your last HP, and it takes the hit instead (and is gone). Then
   // RUSH seconds of all three: speed, a high jump, and invincibility that kills whatever you
@@ -3644,6 +3670,7 @@
       }
     } else p.healT = 0;
 
+    stepEating(W, p, dt);
     if (dir && p.lock <= 0) p.face = dir;
     // Right after a wall jump, steering is weak so the kick carries you off the wall.
     const wet = inWater(W, p);
@@ -4114,6 +4141,15 @@
     for (const f of W.fruits) {
       if (f.taken || Math.abs(cx - f.x) > 20 || Math.abs(cy - f.y) > 22) continue;
       const spec = LF.FRUITS[f.type];
+      // An apple takes EAT_TIME seconds to eat (at full health it's just taken, as ever; one at a time).
+      if (f.type === 'a' && (p.hp ?? LF.maxHp(p)) < LF.maxHp(p)) {
+        if (p.eating) continue;
+        f.taken = true; f.regrow = W.def.noRegrow ? Infinity : REGROW; f.pop = 1;
+        p.eating = { t: EAT_TIME, fruit: f };
+        burst(W, f.x, f.y, 16, [spec.color, '#FFF6C2'], 130, 150, 2.5);
+        W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'eating…', life: EAT_TIME, c: '#FFE2A8' });
+        continue;
+      }
       f.taken = true; f.regrow = W.def.noRegrow ? Infinity : REGROW; f.pop = 1;
       LF.applyFruit(p, f.type);
       W.got[f.type] = (W.got[f.type] || 0) + 1;

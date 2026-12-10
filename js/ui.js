@@ -1224,8 +1224,10 @@
   function eatApple() {
     if (screen !== 'play' || !W || W.player.dead) return;
     if (!applesToEat()) return flash(hardcore ? 'No fruit in Hardcore' : 'No apples in your items');
-    if (!LF.eatApple(W)) return flash('You’re at full health');
-    if (!practice) { inventory.a--; store.set('inventory', inventory); }
+    const r = LF.eatApple(W);
+    if (r === 'busy') return;
+    if (!r) return flash('You’re at full health');
+    // (The apple's used up when it's been eaten: see the 'ate' event.)
   }
   const powersText = p => [p.stack ? '✨ stacking' : '', p.green ? `🍏 ripe (${LF.maxHp(p)} HP)` : '', ...Object.entries(LF.POWERS).map(([t, k]) => p[k] ? `${FRUIT_ICON[t]} ${LF.FRUITS[t].power.toLowerCase()}${p[k] > 1 ? ' ×' + p[k] : ''}` : '')].filter(Boolean).join(' · ') || 'none';
   function showInventory() {
@@ -2002,6 +2004,7 @@
         if (playCtx.kind === 'story') LF.awards.event(ev);
         if (playCtx.kind === 'daily' && ['shoot', 'rocket', 'lob'].includes(ev.type)) playCtx.shots = (playCtx.shots || 0) + 1;
         if (ev.type === 'door' && playCtx.kind !== 'garden') flash('The door is open');
+        if (ev.type === 'ate' && !practice) { inventory.a = Math.max(0, (inventory.a || 0) - 1); store.set('inventory', inventory); }
         if (ev.type === 'clear') clearTimer = .7;
         if (ev.type === 'warp') LF.followCamera(W, cam, 0, true);
         if (ev.type === 'lost') { lostTimer = .9; saveMidway(); }
