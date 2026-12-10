@@ -2235,12 +2235,9 @@
   const arenaRight = W => (W.w - 1) * TS;
   const laneSideOf = () => (Math.random() < .5 ? -1 : 1);
   // (The Iron Colossus's rocks are boulders.)
-  const rockSize = e => (e && e.type === '8' ? 40 : 14);
+  const rockSize = e => (e && e.type === '8' ? 21 : 14);
   function rockRain(W, n, spread, lane, e) {
     const p = W.player, px = p.x + p.w / 2, laneSide = laneSideOf(), size = rockSize(e);
-    // (A fury's rain is capped: never more than 16 rocks in the air at once, or the game lags.)
-    const inAir = W.projectiles.reduce((c, b) => c + (b.kind === 'rock' ? 1 : 0), 0);
-    if (lane) n = Math.max(0, Math.min(n, 16 - inAir));
     // (A fury's rain always drops one right on you: stand still and it hits.)
     if (lane) W.projectiles.push({ kind: 'rock', x: px - size / 2, y: ceilingOver(W, px, p.y) + 2, w: size, h: size, vx: 0, vy: 0, g: 800, life: 4 });
     for (let k = 0; k < n; k++) {
@@ -2250,7 +2247,7 @@
       if (lane && Math.abs(x - (px + laneSide * TS * 4)) < TS * 1.3) continue;
       const top = ceilingOver(W, x, p.y);
       W.projectiles.push({ kind: 'rock', x: x - size / 2, y: top + 2, w: size, h: size, vx: 0, vy: 0, g: 600 + Math.random() * 400, life: 4 });
-      if (!lane) burst(W, x, top + 2, 4, ['#8F81AB', '#5E5173'], 40, 200, 2);   // (no puff per rock in a fury's rain: too many particles)
+      burst(W, x, top + 2, 4, ['#8F81AB', '#5E5173'], 40, 200, 2);
     }
   }
   function fireAround(W, many) {
@@ -3530,7 +3527,7 @@
       if (b.kind === 'warn') { b.life -= dt; if (b.life <= 0) { W.projectiles.push({ ...b.then }); burst(W, b.x + b.w / 2, b.y + b.h, 8, ['#FF6B3D', '#FFE2A8'], 90, -60, 2); } continue; }
       if (b.g) b.vy += b.g * dt;
       // (A bomb in water or lava sinks slowly, as you do.)
-      if ((b.g && b.kind !== 'rock') || b.kind === 'bomb') sinkIn(W, { get x() { return b.x + b.w / 2; }, get y() { return b.y + b.h / 2; }, get vx() { return b.vx; }, set vx(v) { b.vx = v; }, get vy() { return b.vy || 0; }, set vy(v) { b.vy = v; } }, dt);
+      if (b.g || b.kind === 'bomb') sinkIn(W, { get x() { return b.x + b.w / 2; }, get y() { return b.y + b.h / 2; }, get vx() { return b.vx; }, set vx(v) { b.vx = v; }, get vy() { return b.vy || 0; }, set vy(v) { b.vy = v; } }, dt);
       b.x += b.vx * dt; b.y += (b.vy || 0) * dt; b.life -= dt;
       const bx = b.x + b.w / 2, by = b.y + b.h / 2;
       // A shockwave runs out where the floor under it ends.
@@ -3562,7 +3559,7 @@
         const o = W.enemies.find(o => o !== b.ember && o.alive && !o.phased && !isBoss(o) && overlap(o, b));
         if (o) { b.life = 0; shootEnemy(W, o, Math.sign(b.vx) || 1, null, 'burnt', 1); burst(W, bx, by, 8, WARM, 100, 200, 2); }
       }
-      if (b.kind !== 'rock' && Math.random() < .4) W.particles.push({ x: bx, y: by, vx: -b.vx * .1, vy: -20, life: .3, max: .3, c: '#FF6B3D', size: 2, g: 0 });
+      if (Math.random() < .4) W.particles.push({ x: bx, y: by, vx: -b.vx * .1, vy: -20, life: .3, max: .3, c: '#FF6B3D', size: 2, g: 0 });
     }
     W.projectiles = W.projectiles.filter(b => b.life > 0);
   }
