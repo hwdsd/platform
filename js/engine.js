@@ -222,9 +222,10 @@
   // In a tower (def.bossFury) a stomped boss flies into a fury for FURY seconds: it lashes
   // out every FURY_EVERY seconds the whole time, moves faster, and can't be stomped (you
   // bounce off) or hurt until it calms down. Then it's worn out: dazed for FURY_REST seconds.
-  // (A fury is about 20 times as hard as a boss's usual routine: it lashes out four times as often, and
-  // every lash is five times as big: FURY_X.)
-  const FURY = 10, FURY_EVERY = .4, FURY_REST = 2.5, FURY_X = 5;
+  // (A fury is a lot harder than a boss's usual routine: it lashes out twice as often, and every
+  // lash is three times as big (FURY_X), but every lash leaves a way through: a lane, a gap or a
+  // warning, so a fury can be got through without a scratch.)
+  const FURY = 10, FURY_EVERY = .8, FURY_REST = 2.5, FURY_X = 3;
   // Enemies that live in water: their map cell stays water.
   LF.SWIMMERS = { Y: 1, U: 1, N: 1 };
 
@@ -2245,7 +2246,7 @@
   }
   function fireAround(W, many) {
     const p = W.player;
-    for (const d of many ? [-9, -7.5, -6, -4.5, -3, 3, 4.5, 6, 7.5, 9] : [-2.5, 2.5]) {
+    for (const d of many ? [-8, -6, -4, 4, 6, 8] : [-2.5, 2.5]) {
       const x = p.x + p.w / 2 + d * TS, fy = floorUnder(W, x, p.y);
       if (fy == null || x < arenaLeft(W) || x > arenaRight(W)) continue;
       // A glowing warning on the floor first; the fire bursts up FLAME_WARN seconds later.
@@ -2299,7 +2300,7 @@
       const landed = bossFall(W, e, dt);
       if (e.fjump && landed) { e.fjump = false; e.vx = 0; furySlam(W, e); }
     } else if (e.ft) {
-      const dx = e.ft.x - e.x, dy = e.ft.y - e.y, d = Math.hypot(dx, dy), sp = 560 * 2 * dt;
+      const dx = e.ft.x - e.x, dy = e.ft.y - e.y, d = Math.hypot(dx, dy), sp = 560 * 1.4 * dt;
       if (d <= sp) {
         e.x = e.ft.x; e.y = e.ft.y; e.ft = null;
         // At the end of a dart it drops a bomb or three on you.
@@ -2360,15 +2361,15 @@
     ['Ember Ring', (W, e, X) => emberRing(W, e, 8 * X)],
     ['Fire Patches', W => fireAround(W, true)],
     ['Arrow Storm', (W, e, X) => { const px = W.player.x + W.player.w / 2; for (let k = -2 * X; k <= 2 * X; k++) { if (Math.abs(k) < 2) continue; const x = px + k * TS * 1.2; W.projectiles.push({ kind: 'arrow', x: x - 5, y: ceilingOver(W, x, W.player.y) + 6, w: 10, h: 6, vx: 0, vy: 140 + Math.abs(k) * 12, g: 500, life: 5 }); } }],
-    ['Geyser Field', W => { const px = W.player.x + W.player.w / 2; for (const d of [-9, -7, -5, -3.5, 3.5, 5, 7, 9]) warnAt(W, px + d * TS, fy => ({ x: px + d * TS - 10, y: fy - 20, w: 20, h: 20, vx: 0, vy: -560, g: 600, life: 1.6 })); }],
-    ['Crossfire', W => { const y = W.player.y + W.player.h - 10; for (const d of [-1, 1]) for (const k of [0, 1, 2, 3]) shot(W, d < 0 ? arenaRight(W) - 10 : arenaLeft(W) + 10, y - k * TS * 1.3, -d * (200 + k * 40), 0, { w: 14, h: 14 }); }],
+    ['Geyser Field', W => { const px = W.player.x + W.player.w / 2; for (const d of [-8, -6, -4, 4, 6, 8]) warnAt(W, px + d * TS, fy => ({ x: px + d * TS - 10, y: fy - 20, w: 20, h: 20, vx: 0, vy: -560, g: 600, life: 1.6 })); }],
+    ['Crossfire', W => { const y = W.player.y + W.player.h - 10; for (const d of [-1, 1]) for (const k of [0, 1]) shot(W, d < 0 ? arenaRight(W) - 10 : arenaLeft(W) + 10, y - k * TS * 2.6, -d * (190 + k * 40), 0, { w: 14, h: 14 }); }],
     ['Fire Spiral', (W, e, X) => { const ex = e.x + e.w / 2, ey = e.y + e.h / 2, n = 6 * X; for (let k = 0; k < n; k++) { const a = k / n * TAU * 2 + (e.furyN || 0) * .4; shot(W, ex, ey, Math.cos(a) * (110 + k * 6), Math.sin(a) * (110 + k * 6)); } }],
-    ['Bubble Field', W => acrossArena(W, 12, x => W.projectiles.push({ kind: 'bubble', x: x - 8, y: floorY(W, x) - 18, w: 16, h: 16, vx: 0, vy: -70, life: 6 }))],
+    ['Bubble Field', W => acrossArena(W, 7, x => W.projectiles.push({ kind: 'bubble', x: x - 8, y: floorY(W, x) - 18, w: 16, h: 16, vx: 0, vy: -70, life: 6 }))],
     ['Seed Fan', (W, e, X) => { const ex = e.x + e.w / 2; for (let k = -3 * X / 2; k <= 3 * X / 2; k++) W.projectiles.push({ kind: 'seed', x: ex - 4, y: e.y + 6, w: 8, h: 8, vx: k * 45, vy: -480 + Math.abs(k) * 18, g: 900, life: 3 }); }],
-    ['Gear Run', W => { const y = floorY(W, W.player.x) - 20; for (const d of [-1, 1]) for (const k of [0, 1, 2]) W.projectiles.push({ kind: 'gear', x: d < 0 ? arenaRight(W) - 24 : arenaLeft(W) + 6, y: y - k * TS * 1.6, w: 18, h: 18, vx: -d * (200 + k * 60), vy: 0, life: 5 }); }],
-    ['Crystal Field', W => acrossArena(W, 10, x => warnAt(W, x, fy => ({ kind: 'crystal', x: x - 6, y: fy - 14, w: 12, h: 12, vx: 0, vy: -560, g: 900, life: 2 })))],
+    ['Gear Run', W => { const y = floorY(W, W.player.x) - 20; for (const d of [-1, 1]) for (const k of [0, 1]) W.projectiles.push({ kind: 'gear', x: d < 0 ? arenaRight(W) - 24 : arenaLeft(W) + 6, y: y - k * TS * 2.6, w: 18, h: 18, vx: -d * (200 + k * 60), vy: 0, life: 5 }); }],
+    ['Crystal Field', W => acrossArena(W, 8, x => warnAt(W, x, fy => ({ kind: 'crystal', x: x - 6, y: fy - 14, w: 12, h: 12, vx: 0, vy: -560, g: 900, life: 2 })))],
     ['Brood', (W, e) => minionsNear(W, e, 'B', 3)],
-    ['Ceiling Slam', W => { const gap = Math.floor(Math.random() * 12); acrossArena(W, 12, (x, k) => { if (Math.abs(k - gap) > 1) W.projectiles.push({ kind: 'rock', x: x - 7, y: ceilingOver(W, x, W.player.y) + 2, w: 14, h: 14, vx: 0, vy: 0, g: 700, life: 4 }); }); }],
+    ['Ceiling Slam', W => { const lo = arenaLeft(W) + TS, hi = arenaRight(W) - TS, gap = Math.max(0, Math.min(11, Math.floor((W.player.x + W.player.w / 2 - lo) / (hi - lo) * 12))); acrossArena(W, 12, (x, k) => { if (Math.abs(k - gap) > 1) W.projectiles.push({ kind: 'rock', x: x - 7, y: ceilingOver(W, x, W.player.y) + 2, w: 14, h: 14, vx: 0, vy: 0, g: 700, life: 4 }); }); }],
   ];
   const furyKits = {};
   function furyKit(e) {
