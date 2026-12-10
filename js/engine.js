@@ -49,6 +49,22 @@
   // The laser (C): LASER_COST ammo a press (twice for a big one), and LASER_COST more for every
   // second you hold it on after the first; it hits everything along it LASER_TICKS times a second.
   const LASER_COST = LF.LASER_COST = 3, LASER_TICKS = 4, LASER_REACH = 40;
+  // Guns (E / F): each has a magazine; a shot takes a round from it (a big shot, two) and not from
+  // your ammo. Reloading (T, or just firing on empty) takes `reload` seconds and costs 1 ammo, and fills
+  // the magazine. (The kill shot, the laser and the explosives still cost ammo as ever.) Guns are
+  // bought with ammo in your items; the pistol's free. A blast of pellets counts as one shot (each
+  // enemy takes at most one pellet of it, and a boss one gun hit).
+  // mag: rounds; cool: seconds between shots; pellets and fan: how many to a shot and how wide they
+  // spread; speed: of the bullet (times usual); life: how far it flies (seconds); burst: a burst of
+  // that many rounds a pull; price: ammo.
+  const GUNS = LF.GUNS = {
+    pistol: { name: 'Pistol', mag: 12, cool: .16, pellets: 1, fan: 0, speed: 1, life: 1.1, reload: .8, price: 0, note: 'steady and free' },
+    revolver: { name: 'Revolver', mag: 6, cool: .38, pellets: 1, fan: 0, speed: 1.5, life: 1.2, reload: 1.1, price: 40, note: 'six fast, hard-flying rounds' },
+    smg: { name: 'SMG', mag: 30, cool: .075, pellets: 1, fan: 0, jitter: 1.2, speed: 1.05, life: 1, reload: 1.2, price: 80, note: 'thirty rounds, hold to spray' },
+    burst: { name: 'Burst Rifle', mag: 24, cool: .42, pellets: 1, fan: 0, speed: 1.2, life: 1.1, reload: 1.1, burst: 3, price: 100, note: 'three rounds a pull' },
+    shotgun: { name: 'Shotgun', mag: 6, cool: .7, pellets: 5, fan: 1.6, speed: .95, life: .38, reload: 1.4, price: 120, note: 'five pellets, short range' },
+    sawedoff: { name: 'Sawed-off', mag: 2, cool: .45, pellets: 8, fan: 2.8, speed: .9, life: .26, reload: 1, price: 90, note: 'two barrels, a wide close blast' },
+  };
   const BLINK = LF.BLINK = 2, CONVEY = 110, BULLET = 620, AMMO = { q: 3, Q: 10, $: 25 };
   const TAU = Math.PI * 2;
 
@@ -466,6 +482,8 @@
       W.ride.cage = def.ride.cage || 0;
       for (const [dx, dy, lw] of def.ride.ledges || []) W.plats.push({ kind: 'rideLedge', ride: W.ride, dx0: dx * TS, dy0: dy * TS, w: lw * TS, h: 10, x: W.ride.x + dx * TS, y: W.ride.y + dy * TS, prevY: W.ride.y + dy * TS, dx: 0, dy: 0 });
     }
+    W.player.gun = LF.GUNS[def.gun] ? def.gun : 'pistol';
+    W.player.mag = LF.GUNS[W.player.gun].mag;   // (a full magazine at the start of a level)
     W.player.ammo = playerTune(def).ammo;
     // Ammo brought from the last level, on top of the level's own.
     if (def.carryAmmo) W.player.ammo += def.carryAmmo;
@@ -3817,18 +3835,50 @@
       if (door && !door.open && (door.laserAt || -1) <= now) { door.laserAt = now + 1 / LASER_TICKS; hitShotDoor(W, door, gunShot(W)); }
       for (const q of W.projectiles) if (q.kind !== 'flame' && q.kind !== 'warn' && q.x + q.w > lo && q.x < hi && q.y < g.y + half && q.y + q.h > g.y - half) q.life = 0;
     }
-    if ((input.firePressed || input.fire) && p.cool <= 0) {
+    // The gun: a magazine, and a reload (T) that costs 1 ammo.
+    const gun = GUNS[p.gun] || GUNS.pistol;
+    if (p.mag == null) p.mag = gun.mag;
+    if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) { p.reloadT = 0; p.mag = gun.mag; W.emit('ammotick'); W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'loaded', life: .6, c: '#9FF07A' }); } }
+    const reload = quiet => {
+      if (W.def.noAmmo || p.reloadT > 0 || p.mag >= gun.mag) return false;
+      if (p.ammo < 1) { if (!quiet) W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'no ammo to reload', life: 1, c: '#D9D0F0' }); return false; }
+      p.ammo -= 1; p.reloadT = gun.reload; p.burstLeft = 0; W.emit('ammo');
+      W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'reloading…', life: gun.reload, c: '#FFE2A8' });
+      return true;
+    };
+    if (input.reloadPressed) { input.reloadPressed = false; reload(false); }
+    const fireGun = () => {
+      p.mag -= s; p.flash = .08;
+      const g = LF.gunPos(p);
+      for (const sp of spread(p)) {
+        const id = gunShot(W);   // (one id for the whole blast of pellets)
+        for (let k = 0; k < gun.pellets; k++) {
+          const f = gun.pellets > 1 ? (k / (gun.pellets - 1) * 2 - 1) * gun.fan : gun.jitter ? (Math.random() - .5) * gun.jitter : 0;
+          W.bullets.push({ id, x: g.x, y: g.y, vx: p.face * BULLET * gun.speed, vy: sp * 70 + f * 100, life: gun.life, s });
+        }
+      }
+      p.vx -= p.face * 40 * (gun.pellets > 1 ? 2 : 1);
+      W.emit('shoot');
+    };
+    if (p.burstLeft > 0) {
+      p.burstT -= dt;
+      if (p.burstT <= 0) { if (p.mag >= s && !(p.reloadT > 0) && !p.dead) { fireGun(); p.burstLeft--; p.burstT = .07; } else p.burstLeft = 0; }
+    }
+    if ((input.firePressed || input.fire) && p.cool <= 0 && !(p.burstLeft > 0)) {
       const tapped = input.firePressed;
       input.firePressed = false;
-      if (p.ammo >= s) {
-        p.ammo -= s; p.cool = .16; p.flash = .08;
-        const g = LF.gunPos(p);
-        for (const sp of spread(p)) W.bullets.push({ id: gunShot(W), x: g.x, y: g.y, vx: p.face * BULLET, vy: sp * 70, life: 1.1, s });
-        p.vx -= p.face * 40;
-        W.emit('shoot');
-      } else if (tapped) {
+      if (W.def.noAmmo) {
+        if (tapped) { p.cool = .5; W.emit('empty'); W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'no guns in a tower: stomp!', life: 1, c: '#D9D0F0' }); }
+      } else if (p.reloadT > 0) {
+        // (still reloading)
+      } else if (p.mag >= s) {
+        fireGun(); p.cool = gun.cool;
+        if (gun.burst) { p.burstLeft = gun.burst - 1; p.burstT = .07; }
+      } else if (p.mag > 0 && s > 1) {
+        if (tapped) { p.cool = .3; W.emit('empty'); W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: `big shot needs ${s} rounds`, life: 1, c: '#D9D0F0' }); }
+      } else if (!reload(true) && tapped) {
         p.cool = .5; W.emit('empty');
-        W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: W.def.noAmmo ? 'no guns in a tower: stomp!' : p.ammo > 0 ? `big shot needs ${s} ammo` : 'no ammo — find a crate', life: 1, c: '#D9D0F0' });
+        W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'no ammo — find a crate', life: 1, c: '#D9D0F0' });
       }
     }
     if (input.killPressed && p.cool <= 0) {

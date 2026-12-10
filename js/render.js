@@ -1531,7 +1531,7 @@
       ctx.fillStyle = '#211C3F';
       ctx.fillRect(f * 2 - 1, -24, 2, 2); ctx.fillRect(-7, -28, 14, 2); ctx.fillRect(-5, -37, 10, 9);
       ctx.fillStyle = p.boost > 0 ? '#FF9A2E' : p.dbl > 0 ? '#FFE066' : '#FF6B3D'; ctx.fillRect(-5, -30, 10, 2);
-      if (p.ammo > 0) {
+      if (p.ammo > 0 || p.mag > 0) {
         ctx.fillStyle = '#2A2348'; ctx.fillRect(f > 0 ? 4 : -14, -15, 10, 4); ctx.fillRect(f > 0 ? 5 : -8, -13, 3, 5);
         ctx.fillStyle = '#8F81AB'; ctx.fillRect(f > 0 ? 4 : -14, -15, 10, 1);
       }

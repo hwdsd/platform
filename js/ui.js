@@ -144,7 +144,7 @@
   // ---------- state ----------
   let screen = 'title', W = null, playDef = null, playCtx = null;
   const cam = { x: 0, y: 0, zoom: 1 };
-  const input = { left: false, right: false, jump: false, down: false, jumpPressed: false, fire: false, firePressed: false, rocket: false, rocketPressed: false, grenade: false, grenadePressed: false, kill: false, killPressed: false, dyn: false, dynPressed: false, laser: false, laserPressed: false, spinPressed: false, big: false, eat: false, apples: 0 };
+  const input = { left: false, right: false, jump: false, down: false, jumpPressed: false, fire: false, firePressed: false, rocket: false, rocketPressed: false, grenade: false, grenadePressed: false, kill: false, killPressed: false, dyn: false, dynPressed: false, laser: false, laserPressed: false, spinPressed: false, big: false, eat: false, apples: 0, reload: false, reloadPressed: false };
   let attract = LF.createWorld(LF.LEVELS[0]);
   let story = { time: 0, falls: 0 };
 
@@ -1241,12 +1241,36 @@
     $('inv').hidden = true;
     screen = invFrom || 'map'; invFrom = null;
   }
+  // Guns: the ones you've bought (with ammo: bank first, then what you carry), and the one you carry.
+  // (In practice every gun's yours, with a choice of its own.)
+  let gunsOwned = store.get('guns', ['pistol']).filter(g => LF.GUNS[g]);
+  if (!gunsOwned.includes('pistol')) gunsOwned.unshift('pistol');
+  const curGun = () => { const g = practice ? store.get('gunP', 'pistol') : store.get('gun', 'pistol'); return LF.GUNS[g] && (practice || gunsOwned.includes(g)) ? g : 'pistol'; };
+  const gunsHTML = () => `<div class="inv-bank"><span class="inv-icon">🔫</span><div><b>Guns</b><small>A gun holds a magazine; every shot uses a round, and a reload (<kbd>T</kbd>, or just firing on empty) costs 1 ammo. Buy guns with ammo (bank first, then what you carry). You have ${ammoHave()} ammo.${practice ? ' Practice: every gun is yours.' : ''}</small></div>
+    <div class="bank-btns">${Object.entries(LF.GUNS).map(([id, g]) => {
+      const own = practice || gunsOwned.includes(id), on = curGun() === id;
+      const label = on ? 'Equipped' : own ? 'Equip' : `Buy · ${g.price} ammo`;
+      return `<button class="mini${on ? ' on' : ''}" data-gun="${id}" ${on || (!own && (hardcore || ammoHave() < g.price)) ? 'disabled' : ''} title="${esc(g.note)}">${esc(g.name)} · ${g.mag}${g.pellets > 1 ? ' · ' + g.pellets + ' pellets' : ''}${g.burst ? ' · burst' : ''} · ${label}</button>`;
+    }).join('')}</div></div>`;
+  function gunAction(id) {
+    const g = LF.GUNS[id]; if (!g) return;
+    if (practice) store.set('gunP', id);
+    else {
+      if (!gunsOwned.includes(id)) {
+        if (hardcore || ammoHave() < g.price) return;
+        payAmmo(g.price); gunsOwned.push(id); store.set('guns', gunsOwned); SFX.ammo && SFX.ammo();
+      }
+      store.set('gun', id);
+    }
+    flash(`${g.name} equipped`); renderInventory();
+  }
   function renderInventory() {
     const now = carry || {};
     $('inv').innerHTML = `<div class="inv-card">
       <header><h2>Inventory</h2><button class="mini" id="inv-close">Close · Tab</button></header>
       <div class="inv-bank"><span class="inv-icon">🎯</span><div><b>Ammo bank: ${store.get('ammoBank', 0)}</b><small>You’re carrying ${store.get('ammo', 0)} into your next level. Ammo from the ammo houses comes in here; take it out to carry it, or put carried ammo back.</small></div>
         <div class="bank-btns">${[['w', 10, 'Take 10'], ['w', Infinity, 'Take all'], ['d', 10, 'Put 10'], ['d', Infinity, 'Put all']].map(([k, n, label]) => `<button class="mini" data-bank="${k}${n === Infinity ? 'all' : n}" ${practice || hardcore ? 'disabled' : ''}>${label}</button>`).join('')}</div></div>
+      ${gunsHTML()}
       ${onYouHTML()}
       <ul class="inv-items">${Object.entries(LF.FRUITS).map(([t, f]) => `<li>
         <span class="inv-icon">${FRUIT_ICON[t]}</span><div><b>${f.name} ×${practice ? '∞' : inventory[t] || 0}</b><small>${esc(f.note)}</small></div>
@@ -1255,6 +1279,7 @@
       <p class="inv-note">Gather fruit in the fruit houses on the map (each one’s grove grows back 15 minutes after you’ve been in, even while you’re away; fruit in a level only grows back while you play it). Powers last until you die and carry on from level to level. Ammo left over when you clear a level carries on too, until you die${hardcore ? '' : ` (you have ${store.get('ammo', 0)})`}.</p>
     </div>`;
     $('inv-close').addEventListener('click', closeInventory);
+    for (const b of $('inv').querySelectorAll('[data-gun]')) b.addEventListener('click', () => gunAction(b.dataset.gun));
     for (const b of $('inv').querySelectorAll('[data-use]')) b.addEventListener('click', () => useItem(b.dataset.use));
     for (const b of $('inv').querySelectorAll('[data-bank]')) b.addEventListener('click', () => moveAmmo(b.dataset.bank));
     for (const b of $('inv').querySelectorAll('[data-putback]')) b.addEventListener('click', () => putBack(b.dataset.putback));
@@ -1342,7 +1367,7 @@
         <li>Health: you have 100 HP (150 with a 🍏 green apple, 200 with two), shown top left · each enemy hits for its own damage: a beetle, bat, frog or spider 15, an ember pot, archer, wasp, Shellback or water creature 20, a Thornback or Spark 25, a ram, wraith or lava bubble 30, a golem 35, a TNT cart 40, a boss 35, a giant boss 40; spikes 25, pendulums, fire bars and crushers 30, boss shots 15–30 · health doesn't come back by itself (only a 💛 yellow apple regenerates it) · 🍎 apples heal 25: pick them up, or press <kbd>H</kbd> to eat one from your items · while you're invincible (just after a hit, or in a tomato rush) lava's like water: swim in it, it can't hurt you · otherwise lava and the horde take 99 HP a touch and throw you: lava ten blocks straight up, the horde ten blocks up or now and then ten blocks sideways, ahead of it; falling out of the world kills outright</li>
         <li>Damage: a bullet does 1, a big (<kbd>Shift</kbd>) shot 2, an explosion 3 (a grenade's two smaller bounce blasts 2), dynamite 4 and a nuke 6; every big shot does twice its damage (a big kill shot is two hits on a boss), and lava doubles a blast again · golems, TNT carts and bosses all feel the difference (a tower or castle boss counts it towards the 10 gun hits that send it into a fury)</li>
         <li>Shellbacks: stomp one into its shell, touch the shell to kick it (it knocks out enemies, hits bosses, picks up coins for you, and comes back off walls) · hold <kbd>S</kbd> and run into a shell lying still to carry it (it can't come out while you hold it), press <kbd>S</kbd> again to let it go, kicked off ahead of you · stomp a Shellback or shell in mid-air for a big bounce: that's the shell jump: throw a shell off a ramp across a gap; it bounces off the wall on the far side and flies back off the lip there, and you jump from the edge and land on it in the air (in mid-air a shell's easy to land on: feet over its middle will do)</li>
-        <li><kbd>E</kbd> fire: tap for one shot, hold for autofire; shots splash 1 block · <kbd>X</kbd> explosive round (2 ammo, 3-block blast) · <kbd>C</kbd> laser (3 ammo a press, and 3 more for every second you hold it on): a beam straight ahead that stops only at a wall, through every enemy on the way, hitting them all four times a second (big: twice as strong, twice the ammo) · <kbd>A</kbd> kill shot (3 ammo): kills whatever it hits in one go, golems and carts too (a boss takes it as one hit) · every shot counts as one hit (a grenade one per blast, up to three), so golems take 3 and TNT carts 5 (stomps count too); a TNT blast kills everything near it but you · <kbd>Q</kbd> bouncing grenade (3 ammo) · <kbd>D</kbd> dynamite (4 ammo): thrown, it falls and sits where it lands, and after a 3-second fuse kills everything within 5 blocks, golems and carts too (a boss takes it as one hit; it never hurts you) · <kbd>Shift</kbd>+<kbd>D</kbd> big dynamite (8 ammo, 10 blocks) · <kbd>W</kbd> nuke (10 ammo): primed right where you are, and after a 3-second fuse it kills everything within 30 blocks (a boss takes it as one hit; it never hurts you) · <kbd>Shift</kbd>+<kbd>W</kbd> big nuke (20 ammo, 60 blocks) · hold any of them to keep firing · hold <kbd>Shift</kbd> for a big shot: 2× size and blast, 2× ammo · ammo crates are hidden through each level; big crates hold 10, huge ones 25; enemies drop 1–5 ammo when killed, more for tougher ones (TNT carts drop none)</li>
+        <li><kbd>E</kbd> fire your gun (pick and buy guns in your items; a magazine's rounds, then <kbd>T</kbd> reloads for 1 ammo): tap for one shot, hold for autofire; shots splash 1 block · <kbd>X</kbd> explosive round (2 ammo, 3-block blast) · <kbd>C</kbd> laser (3 ammo a press, and 3 more for every second you hold it on): a beam straight ahead that stops only at a wall, through every enemy on the way, hitting them all four times a second (big: twice as strong, twice the ammo) · <kbd>A</kbd> kill shot (3 ammo): kills whatever it hits in one go, golems and carts too (a boss takes it as one hit) · every shot counts as one hit (a grenade one per blast, up to three), so golems take 3 and TNT carts 5 (stomps count too); a TNT blast kills everything near it but you · <kbd>Q</kbd> bouncing grenade (3 ammo) · <kbd>D</kbd> dynamite (4 ammo): thrown, it falls and sits where it lands, and after a 3-second fuse kills everything within 5 blocks, golems and carts too (a boss takes it as one hit; it never hurts you) · <kbd>Shift</kbd>+<kbd>D</kbd> big dynamite (8 ammo, 10 blocks) · <kbd>W</kbd> nuke (10 ammo): primed right where you are, and after a 3-second fuse it kills everything within 30 blocks (a boss takes it as one hit; it never hurts you) · <kbd>Shift</kbd>+<kbd>W</kbd> big nuke (20 ammo, 60 blocks) · hold any of them to keep firing · hold <kbd>Shift</kbd> for a big shot: 2× size and blast, 2× ammo · ammo crates are hidden through each level; big crates hold 10, huge ones 25; enemies drop 1–5 ammo when killed, more for tougher ones (TNT carts drop none)</li>
         <li>Keys open the locked-door blocks you touch, one block at a time; you keep the key</li>
         <li>Water is safe: you sink slowly and can jump as often as you like</li>
         <li>Events: for the first hour of every three hours an event is on (the map shows which, and when the next one starts): 🧺 Double Harvest (grove fruit counts twice) · ✨ Power Stack (play during it and fruit powers stack until you die) · 🌱 Quick Groves (groves grow straight back) · 🎯 Ammo Rain (double ammo) · 🕰️ Long Night (60 more seconds on every level clock)</li>
@@ -1440,6 +1465,7 @@
       withPowers = { ...withPowers, toMapOnDeath: true, ...(mw && mw.index === ctx.index ? { resume: mw } : {}) };
       if (!mw || mw.index !== ctx.index) store.set('midway', null);
     }
+    withPowers = { ...withPowers, gun: curGun() };
     if (ctx.kind === 'practice') withPowers = { ...withPowers, carryAmmo: 40, ...(practiceCarry ? { powers: practiceCarry } : {}) };
     // Every level but a timed one (a Fruit Grove) has a clock set by how long it is (see
     // clockFor), and a tower's boss arena adds 100 seconds more (a castle's, 200); not in
@@ -1850,7 +1876,7 @@
   // ---------- input ----------
   // (No WASD: A is the kill shot.)
   const heldKeys = new Set();   // (the keys down right now: see keyup)
-  const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', Space: 'jump', KeyZ: 'jump', ArrowDown: 'down', KeyE: 'fire', KeyF: 'fire', KeyX: 'rocket', KeyC: 'laser', KeyQ: 'grenade', KeyA: 'kill', KeyD: 'dyn', KeyS: 'carry', KeyW: 'nuke', KeyH: 'eat' };
+  const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', Space: 'jump', KeyZ: 'jump', ArrowDown: 'down', KeyE: 'fire', KeyF: 'fire', KeyX: 'rocket', KeyC: 'laser', KeyQ: 'grenade', KeyA: 'kill', KeyD: 'dyn', KeyS: 'carry', KeyW: 'nuke', KeyH: 'eat', KeyT: 'reload' };
   const SHOTS = ['fire', 'rocket', 'grenade', 'kill', 'dyn', 'nuke', 'laser'];
   // Big shots: hold Shift, or on a phone tap BIG to switch them on until tapped again.
   let bigLock = false;
@@ -1885,6 +1911,7 @@
         if ((e.code === 'Space' || e.code === 'KeyZ') && !e.repeat) input.spinPressed = true;
         if (SHOTS.includes(k) && !input[k] && !e.repeat) input[k + 'Pressed'] = true;
         if (k === 'carry' && !input.carry && !e.repeat) input.carryPressed = true;
+        if (k === 'reload' && !e.repeat) input.reloadPressed = true;
         input[k] = true; heldKeys.add(e.code);
       }
       // H (held) eats apples from your items: it heals (see stepEating).
@@ -1925,7 +1952,7 @@
   }
   $('t-eat').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); input.eat = true; tryEat(); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('t-eat').addEventListener(ev, () => { input.eat = false; });
-  bindTouch('t-left', 'left'); bindTouch('t-right', 'right'); bindTouch('t-jump', 'jump'); bindTouch('t-down', 'down'); bindTouch('t-fire', 'fire'); bindTouch('t-rocket', 'rocket'); bindTouch('t-grenade', 'grenade'); bindTouch('t-kill', 'kill'); bindTouch('t-dyn', 'dyn'); bindTouch('t-laser', 'laser');
+  bindTouch('t-left', 'left'); bindTouch('t-right', 'right'); bindTouch('t-jump', 'jump'); bindTouch('t-down', 'down'); bindTouch('t-fire', 'fire'); bindTouch('t-rocket', 'rocket'); bindTouch('t-grenade', 'grenade'); bindTouch('t-kill', 'kill'); bindTouch('t-dyn', 'dyn'); bindTouch('t-laser', 'laser'); $('t-reload').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); input.reloadPressed = true; });
   $('t-pause').addEventListener('click', () => pause());
   $('t-big').addEventListener('pointerdown', e => {
     e.preventDefault(); initAudio();
@@ -1939,7 +1966,7 @@
     const lit = W.lanterns.filter(l => l.lit).length, open = W.door && W.door.open;
     const p = W.player;
     const boss = W.enemies.find(e => e.alive && e.awake && LF.isBoss(e));
-    const key = `${lit}|${Math.floor(W.time * 10)}|${W.falls}|${open}|${Object.values(LF.powerFlags(p)).join('')}|${p.ammo}|${Math.ceil(p.hp)}|${inventory.a}|${JSON.stringify(p.keys)}|${boss ? boss.type + boss.hp : ''}|${W.coins.filter(c => c.taken).length}`;
+    const key = `${lit}|${Math.floor(W.time * 10)}|${W.falls}|${open}|${Object.values(LF.powerFlags(p)).join('')}|${p.ammo}|${p.mag}|${p.reloadT > 0}|${p.gun}|${Math.ceil(p.hp)}|${inventory.a}|${JSON.stringify(p.keys)}|${boss ? boss.type + boss.hp : ''}|${W.coins.filter(c => c.taken).length}`;
     if (key === hudCache) return;
     hudCache = key;
     // With no lanterns (a boss arena, or Hardcore) the door is all there is to show.
@@ -1963,11 +1990,13 @@
     // (A coin you have is a gold disc; one picked up this run, not yours till you finish, a
     // pulsing gold ring; one still out there, an empty ring.)
     if (W.coins.length) $('hud-coins').innerHTML = W.coins.map(c => `<i class="hc ${c.had ? 'have' : c.taken ? 'new' : 'none'}" title="${c.had ? 'got it' : c.taken ? 'picked up: yours when you finish' : 'not found yet'}">★</i>`).join('');
-    $('hud-ammo').textContent = W.def.noAmmo ? 'stomp!' : p.ammo;
+    const gn = LF.GUNS[p.gun] || LF.GUNS.pistol;
+    $('hud-ammo').textContent = W.def.noAmmo ? 'stomp!' : p.reloadT > 0 ? '…' : `${p.mag}/${gn.mag}`;
+    $('hud-ammo-wrap').title = `${gn.name}: ${p.mag} in the magazine · reload (T) costs 1 ammo · ${p.ammo} ammo in all`;
     const held = Object.keys(p.keys);
     $('hud-keys-wrap').hidden = !held.length;
     $('hud-keys').innerHTML = held.map(k => `<i style="color:${LF.KEYS[k].color}">${LF.KEYS[k].name.split(' ')[0]}</i>`).join('');
-    $('hud-ammo-wrap').className = p.ammo ? 'ammo' : 'ammo empty';
+    $('hud-ammo-wrap').className = p.mag || p.reloadT > 0 ? 'ammo' : 'ammo empty';
     const powers = [];
     // (A power ripened by a green apple is marked ×2.)
     const lv = k => (p[k] > 1 ? ' ×' + p[k] : '');
