@@ -67,10 +67,14 @@
   };
   // Every gun has three tiers: buy the next (`up`: the ammo for tier 2, then tier 3) and it gets
   // stronger: bigger magazine (x1.25, x1.5), faster fire (x1.15, x1.3), faster reload (x.85, x.7) and
-  // harder hits (x1.5, x2 damage).
+  // harder hits (x1.5, x2 damage) and a longer range (x1.15, x1.3).
+  const GUN_RANGE = 620 * 1.1;
   LF.gunStats = (id, tier = 1) => {
     const g = GUNS[id] || GUNS.pistol, t = Math.max(1, Math.min(3, tier | 0 || 1)) - 1;
-    return { ...g, tier: t + 1, mag: Math.round(g.mag * [1, 1.25, 1.5][t]), cool: g.cool / [1, 1.15, 1.3][t], reload: g.reload * [1, .85, .7][t], dmg: [1, 1.5, 2][t] };
+    // (Every gun's shots fly the same distance, GUN_RANGE pixels (the pistol's: 1.1 seconds at the usual
+    // speed); only a tier upgrade makes them fly further (x1.15, x1.3). Faster bullets just get there sooner.)
+    const range = GUN_RANGE * [1, 1.15, 1.3][t];
+    return { ...g, tier: t + 1, mag: Math.round(g.mag * [1, 1.25, 1.5][t]), cool: g.cool / [1, 1.15, 1.3][t], reload: g.reload * [1, .85, .7][t], dmg: [1, 1.5, 2][t], range, life: range / (BULLET * g.speed) };
   };
   const BLINK = LF.BLINK = 2, CONVEY = 110, BULLET = 620, AMMO = { q: 3, Q: 10, $: 25 };
   const TAU = Math.PI * 2;
