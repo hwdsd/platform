@@ -58,12 +58,12 @@
   // spread; speed: of the bullet (times usual); life: how far it flies (seconds); burst: a burst of
   // that many rounds a pull; price: ammo.
   const GUNS = LF.GUNS = {
-    pistol: { name: 'Pistol', mag: 12, cool: .16, pellets: 1, fan: 0, speed: 1, life: 1.1, reload: .8, price: 0, up: [30, 90], note: 'steady and free' },
-    revolver: { name: 'Revolver', mag: 6, cool: .38, pellets: 1, fan: 0, speed: 1.5, life: 1.2, reload: 1.1, price: 40, up: [60, 150], note: 'six fast, hard-flying rounds' },
+    pistol: { name: 'Pistol', mag: 20, cool: .16, pellets: 1, fan: 0, speed: 1, life: 1.1, reload: .8, price: 0, up: [30, 90], note: 'steady and free' },
+    revolver: { name: 'Revolver', mag: 20, cool: .38, pellets: 1, fan: 0, speed: 1.5, life: 1.2, reload: 1.1, price: 40, up: [60, 150], note: 'six fast, hard-flying rounds' },
     smg: { name: 'SMG', mag: 30, cool: .075, pellets: 1, fan: 0, jitter: 1.2, speed: 1.05, life: 1, reload: 1.2, price: 80, up: [100, 200], note: 'thirty rounds, hold to spray' },
     burst: { name: 'Burst Rifle', mag: 24, cool: .42, pellets: 1, fan: 0, speed: 1.2, life: 1.1, reload: 1.1, burst: 3, price: 100, up: [120, 240], note: 'three rounds a pull' },
-    shotgun: { name: 'Shotgun', mag: 6, cool: .7, pellets: 5, fan: 1.6, speed: .95, life: .38, reload: 1.4, price: 120, up: [150, 300], note: 'five pellets, short range' },
-    sawedoff: { name: 'Sawed-off', mag: 2, cool: .45, pellets: 8, fan: 2.8, speed: .9, life: .26, reload: 1, price: 90, up: [110, 220], note: 'two barrels, a wide close blast' },
+    shotgun: { name: 'Shotgun', mag: 20, cool: .7, pellets: 5, fan: 1.6, speed: .95, life: .38, reload: 1.4, price: 120, up: [150, 300], note: 'five pellets, short range' },
+    sawedoff: { name: 'Sawed-off', mag: 20, cool: .45, pellets: 8, fan: 2.8, speed: .9, life: .26, reload: 1, price: 90, up: [110, 220], note: 'two barrels, a wide close blast' },
   };
   // Every gun has three tiers: buy the next (`up`: the ammo for tier 2, then tier 3) and it gets
   // stronger: bigger magazine (x1.25, x1.5), faster fire (x1.15, x1.3), faster reload (x.85, x.7) and

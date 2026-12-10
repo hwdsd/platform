@@ -7,6 +7,7 @@
   const LF = window.LF;
   LF.UPDATES = [
     { date: '2026-12-06', title: 'Storm Parkour', items: [
+      'Every gun holds at least 20 rounds (pistol, revolver, shotgun and sawed-off went up to 20), and the HUD shows how many reloads you have left (your ammo, 1 a reload) beside the rounds in your gun.',
       'Gun tiers: every gun has three tiers; buy the next with ammo in your items and it gets stronger: a bigger magazine (x1.25, then x1.5), faster fire (x1.15, x1.3), faster reloads (x.85, x.7) and harder hits (x1.5, x2 damage). Practice: every gun at tier 3.',
       'Guns: pick your gun in your items (Tab on the map) and buy more with ammo (bank first, then what you carry): Pistol (free, 12 rounds), Revolver (6 hard-flying rounds), SMG (30), Burst Rifle (three rounds a pull), Shotgun (6 shells of five pellets, short range) and Sawed-off (two barrels of eight). A shot uses a round from the gun’s magazine, not your ammo; reloading (T, or just firing on empty) takes a moment and costs 1 ammo. The HUD shows the rounds in your gun, not your ammo. A blast of pellets counts as one shot. The kill shot, laser and explosives still cost ammo. Practice: every gun is yours. Each gun lists its fire rate in shots a second.',
       'Star coins are just coins now.',

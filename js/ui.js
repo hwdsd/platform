@@ -2002,8 +2002,8 @@
     // pulsing gold ring; one still out there, an empty ring.)
     if (W.coins.length) $('hud-coins').innerHTML = W.coins.map(c => `<i class="hc ${c.had ? 'have' : c.taken ? 'new' : 'none'}" title="${c.had ? 'got it' : c.taken ? 'picked up: yours when you finish' : 'not found yet'}">★</i>`).join('');
     const gn = LF.gunStats(p.gun, p.gunTier);
-    $('hud-ammo').textContent = W.def.noAmmo ? 'stomp!' : p.reloadT > 0 ? '…' : `${p.mag}/${gn.mag}`;
-    $('hud-ammo-wrap').title = `${gn.name} ${'★'.repeat(gn.tier)} (${rateOf(gn)} shots/s): ${p.mag} in the magazine · reload (T) costs 1 ammo · ${p.ammo} ammo in all`;
+    $('hud-ammo').textContent = W.def.noAmmo ? 'stomp!' : p.reloadT > 0 ? `… ·${p.ammo}🔄` : `${p.mag}/${gn.mag} ·${p.ammo}🔄`;
+    $('hud-ammo-wrap').title = `${gn.name} ${'★'.repeat(gn.tier)} (${rateOf(gn)} shots/s): ${p.mag} in the magazine · ${p.ammo} reloads left (each reload (T) costs 1 ammo)`;
     const held = Object.keys(p.keys);
     $('hud-keys-wrap').hidden = !held.length;
     $('hud-keys').innerHTML = held.map(k => `<i style="color:${LF.KEYS[k].color}">${LF.KEYS[k].name.split(' ')[0]}</i>`).join('');
