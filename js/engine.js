@@ -222,7 +222,9 @@
   // In a tower (def.bossFury) a stomped boss flies into a fury for FURY seconds: it lashes
   // out every FURY_EVERY seconds the whole time, moves faster, and can't be stomped (you
   // bounce off) or hurt until it calms down. Then it's worn out: dazed for FURY_REST seconds.
-  const FURY = 10, FURY_EVERY = 1.6, FURY_REST = 2.5;
+  // (A fury is about 20 times as hard as a boss's usual routine: it lashes out four times as often, and
+  // every lash is five times as big: FURY_X.)
+  const FURY = 10, FURY_EVERY = .4, FURY_REST = 2.5, FURY_X = 5;
   // Enemies that live in water: their map cell stays water.
   LF.SWIMMERS = { Y: 1, U: 1, N: 1 };
 
@@ -2228,18 +2230,20 @@
     return null;
   }
   const arenaRight = W => (W.w - 1) * TS;
-  function rockRain(W, n, spread) {
+  function rockRain(W, n, spread, lane) {
     const p = W.player, px = p.x + p.w / 2;
     for (let k = 0; k < n; k++) {
-      const x = Math.max(arenaLeft(W) + 8, Math.min(arenaRight(W) - 8, px + (k / Math.max(1, n - 1) * 2 - 1) * spread * TS + (Math.random() - .5) * TS));
+      let x = Math.max(arenaLeft(W) + 8, Math.min(arenaRight(W) - 8, px + (k / Math.max(1, n - 1) * 2 - 1) * spread * TS + (Math.random() - .5) * TS));
+      // (A fury's rain leaves a lane open right over you: where you stand when it's called.)
+      if (lane && Math.abs(x - px) < TS * 1.2) continue;
       const top = ceilingOver(W, x, p.y);
       W.projectiles.push({ kind: 'rock', x: x - 7, y: top + 2, w: 14, h: 14, vx: 0, vy: 0, g: 600 + Math.random() * 400, life: 4 });
       burst(W, x, top + 2, 4, ['#8F81AB', '#5E5173'], 40, 200, 2);
     }
   }
-  function fireAround(W) {
+  function fireAround(W, many) {
     const p = W.player;
-    for (const d of [-2.5, 2.5]) {
+    for (const d of many ? [-9, -7.5, -6, -4.5, -3, 3, 4.5, 6, 7.5, 9] : [-2.5, 2.5]) {
       const x = p.x + p.w / 2 + d * TS, fy = floorUnder(W, x, p.y);
       if (fy == null || x < arenaLeft(W) || x > arenaRight(W)) continue;
       // A glowing warning on the floor first; the fire bursts up FLAME_WARN seconds later.
@@ -2247,10 +2251,10 @@
     }
   }
   const FLAME_WARN = .8;
-  function emberRing(W, e) {
+  function emberRing(W, e, n = 8) {
     const ex = e.x + e.w / 2, ey = e.y + e.h / 2, p = W.player, toP = Math.atan2(p.y + p.h / 2 - ey, p.x + p.w / 2 - ex);
-    for (let k = 0; k < 8; k++) {
-      const a = k / 8 * TAU, off = Math.abs(((a - toP) % TAU + TAU + Math.PI) % TAU - Math.PI);
+    for (let k = 0; k < n; k++) {
+      const a = k / n * TAU, off = Math.abs(((a - toP) % TAU + TAU + Math.PI) % TAU - Math.PI);
       if (off < .8) continue;
       W.projectiles.push({ x: ex - 6, y: ey - 6, w: 12, h: 12, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, life: 4 });
     }
@@ -2276,7 +2280,7 @@
   }
   function furySlam(W, e) {
     shock(W, e, [[-1, 280], [1, 280]]);
-    rockRain(W, 2, 4);
+    rockRain(W, 2 * FURY_X, 6, true);
     ring(W, e.x + e.w / 2, e.y + e.h, e.w * 1.5, '255,77,61', .4);
     burst(W, e.x + e.w / 2, e.y + e.h, 20, ['#FF4D3D', '#FFB547', '#9A8FBF'], 220, 400, 3);
     W.shake = Math.max(W.shake, .45); W.emit('stomp', { type: e.type });
@@ -2293,11 +2297,11 @@
       const landed = bossFall(W, e, dt);
       if (e.fjump && landed) { e.fjump = false; e.vx = 0; furySlam(W, e); }
     } else if (e.ft) {
-      const dx = e.ft.x - e.x, dy = e.ft.y - e.y, d = Math.hypot(dx, dy), sp = 560 * dt;
+      const dx = e.ft.x - e.x, dy = e.ft.y - e.y, d = Math.hypot(dx, dy), sp = 560 * 2 * dt;
       if (d <= sp) {
         e.x = e.ft.x; e.y = e.ft.y; e.ft = null;
         // At the end of a dart it drops a bomb or three on you.
-        for (const vx of [-70, 70]) W.projectiles.push({ kind: 'bomb', fury: true, x: e.x + e.w / 2 - 6, y: e.y + e.h, w: 12, h: 12, vx, vy: 60, g: 900, life: 3 });
+        for (let k = 0; k < 2 * FURY_X; k++) { const vx = (k - (2 * FURY_X - 1) / 2) * 70; W.projectiles.push({ kind: 'bomb', fury: true, x: e.x + e.w / 2 - 6, y: e.y + e.h, w: 12, h: 12, vx, vy: 60, g: 900, life: 3 }); }
       } else { e.x += dx / d * sp; e.y += dy / d * sp; }
     }
   }
@@ -2363,10 +2367,10 @@
     if (step === 1) {
       if (kind === 'leap' && e.ground) furyLeap(W, e);
       else if (kind === 'fly') furyDart(W, e);
-      else rockRain(W, 4, 5);
-    } else if (step === 2) emberRing(W, e);
-    else if (step === 3) fireAround(W);
-    else rockRain(W, 4, 6);
+      else rockRain(W, 4 * FURY_X, 12, true);
+    } else if (step === 2) emberRing(W, e, 8 * FURY_X);
+    else if (step === 3) fireAround(W, true);
+    else rockRain(W, 4 * FURY_X, 14, true);
     ring(W, ex, ey, Math.max(e.w, e.h), '255,77,61', .4);
     W.shake = Math.max(W.shake, .25);
   }
