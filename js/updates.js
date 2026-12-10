@@ -7,6 +7,7 @@
   const LF = window.LF;
   LF.UPDATES = [
     { date: '2026-12-06', title: 'Storm Parkour', items: [
+      'Every boss rages its own way: a fury is four lashes picked from a dozen (rock rains, ember rings, fire patches, arrow storms, geysers, crossfire, spirals, bubbles, seeds, gears, crystals, broods, ceiling slams), no two bosses alike, at a pace of its own; the boss’s kit shows when it flies into its fury. And with one hit left a boss unlocks its signature move for good: it lets it loose every four seconds, in a fury or out (LAST STAND). The Drowned King and the Tide Serpent got signature moves, and the Rising Dark one of its own.',
       'A boss’s fury is about 20 times harder: it lashes out four times as often (every 0.4 seconds), and every lash is five times as big: five times the rocks (with a lane left open over you), embers, fire patches and bombs, and darts twice as fast.',
       'New Sky Roads chapter, the Storm Parkour: four extreme parkour levels (Ferry Phase, Wall Gauntlet, Lift Leaps, Storm Run): jumps off moving ferries and lifts under ceilings of spike balls, and wall-jump chimneys that get wider, with spike balls on their walls.',
       'In the Sky Roads you get a longer coyote time (a jump still works for 0.2 seconds after you leave an edge) and a far wall jump (a wall up to a third of a block away still counts).',

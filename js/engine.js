@@ -901,6 +901,7 @@
       if (!e.alive) { e.dead += dt; continue; }
       // (A boss's fury runs on the real clock: FURY is in seconds you live through.)
       if (e.fury > 0 && e.alive) stepFury(W, e, dt);
+      else if (W.def.bossFury && e.hp === 1 && isBoss(e) && playing) stepLast(W, e, dt);
       // Worn out after a fury: dazed (stompable whatever it is) till it gets its breath back.
       if (e.rest > 0) { e.rest -= dt; e.dazed = Math.max(e.dazed || 0, Math.min(e.rest, .2)); }
       stepEnemy(W, e, dt * ENEMY_SPEED * tune(W.def.tuning, e.type).speed, playing);
@@ -2116,6 +2117,7 @@
     if (e.finale) W.floaters.push({ x: e.x + e.w / 2, y: e.y - 40, t: `FINAL FURY: ${e.finale[0]}!`, life: 2.4, c: '#FFB547' });
     if (e.wait > .3) e.wait = .3;
     W.floaters.push({ x: e.x + e.w / 2, y: e.y - 22, t: 'FURY!', life: 1.4, c: '#FF4D3D' });
+    W.floaters.push({ x: e.x + e.w / 2, y: e.y - 6, t: furyKit(e).names.join(' · '), life: 2, c: '#FFB547' });
     W.shake = Math.max(W.shake, .3); W.emit('roar');
   }
   // The Last Dark's last stand: one stomp from the end, it grows to three times its size,
@@ -2335,7 +2337,9 @@
     'f+': ['Fire Spiral', (W, e) => { const ex = e.x + e.w / 2, ey = e.y + e.h / 2; for (let k = 0; k < 12; k++) { const a = k / 12 * TAU + (e.furyN || 0) * .4; shot(W, ex, ey, Math.cos(a) * (120 + k * 10), Math.sin(a) * (120 + k * 10)); } }],
     'k+': ['Ceiling Slam', (W) => { const gap = Math.floor(Math.random() * 9); acrossArena(W, 9, (x, k) => { if (Math.abs(k - gap) > 1) W.projectiles.push({ kind: 'rock', x: x - 7, y: ceilingOver(W, x, W.player.y) + 2, w: 14, h: 14, vx: 0, vy: 0, g: 700, life: 4 }); }); }],
     '&+': ['Dark Tide', (W) => { const y = W.player.y + W.player.h - 12; shot(W, arenaLeft(W) + 10, y, 230, 0, { kind: 'void', w: 14, h: 14 }); shot(W, arenaRight(W) - 10, y - TS * 2, -230, 0, { kind: 'void', w: 14, h: 14 }); }],
-    '%+': ['Dark Tide', (W) => { const y = W.player.y + W.player.h - 12; shot(W, arenaLeft(W) + 10, y, 230, 0, { kind: 'void', w: 14, h: 14 }); shot(W, arenaRight(W) - 10, y - TS * 2, -230, 0, { kind: 'void', w: 14, h: 14 }); }],
+    '%+': ['Rising Dark', (W) => acrossArena(W, 8, x => warnAt(W, x, fy => ({ kind: 'void', x: x - 7, y: fy - 14, w: 14, h: 14, vx: 0, vy: -420, g: 500, life: 2.4 })))],
+    'Θ+': ['Drowned Crown', (W, e) => { ring8(W, e.x + e.w / 2, e.y + e.h / 2, 16, 130); acrossArena(W, 6, x => W.projectiles.push({ kind: 'bubble', x: x - 8, y: floorY(W, x) - 18, w: 16, h: 16, vx: 0, vy: -70, life: 6 })); }],
+    'Ж+': ['Tidal Wave', (W) => { const y = W.player.y + W.player.h - 14; for (const d of [-1, 1]) for (const k of [0, 1, 2]) shot(W, d < 0 ? arenaRight(W) - 10 : arenaLeft(W) + 10, y - k * TS * 1.5, -d * (200 + k * 50), 0, { w: 20, h: 20 }); }],
     'Ω+': ['Eclipse', (W, e) => { W.dark = Math.min(.95, W.dark + .08); ring8(W, e.x + e.w / 2, e.y + e.h / 2, 20, 150); minionsNear(W, e, 'G', 2); }],
     'Ø+': ['Singularity', (W, e) => { const ex = e.x + e.w / 2, ey = e.y + e.h / 2; for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; const r = TS * 7; shot(W, ex + Math.cos(a) * r, ey + Math.sin(a) * r, -Math.cos(a) * 140 + Math.sin(a) * 60, -Math.sin(a) * 140 - Math.cos(a) * 60, { kind: 'void', w: 14, h: 14, life: 3 }); } }],
     'Γ+': ['Wax Flood', (W, e) => { e.flip = !e.flip; acrossArena(W, 8, (x, k) => { if (k % 2 === (e.flip ? 1 : 0)) warnAt(W, x, fy => ({ kind: 'flame', x: x - 7, y: fy - 18, w: 14, h: 18, vx: 0, vy: 0, life: 2.4 })); }); }],
@@ -2348,6 +2352,48 @@
     'Σ+': ['Crystal Spikes', (W) => acrossArena(W, 7, x => warnAt(W, x, fy => ({ kind: 'crystal', x: x - 6, y: fy - 14, w: 12, h: 12, vx: 0, vy: -560, g: 900, life: 2 })))],
     'Ɱ+': ['Seed Storm', (W, e) => { const ex = e.x + e.w / 2; for (let k = -3; k <= 3; k++) W.projectiles.push({ kind: 'seed', x: ex - 4, y: e.y + 6, w: 8, h: 8, vx: k * 80, vy: -480 + Math.abs(k) * 30, g: 900, life: 3 }); }],
   };
+  // Every boss rages its own way: a kit of four lashes from this library (picked from the boss's
+  // type, and no two bosses share a kit), at a pace of its own. Each is FURY_X times as big as a
+  // boss's usual routine.
+  const FURY_LIB = [
+    ['Rock Rain', (W, e, X) => rockRain(W, 4 * X, 12, true)],
+    ['Ember Ring', (W, e, X) => emberRing(W, e, 8 * X)],
+    ['Fire Patches', W => fireAround(W, true)],
+    ['Arrow Storm', (W, e, X) => { const px = W.player.x + W.player.w / 2; for (let k = -2 * X; k <= 2 * X; k++) { if (Math.abs(k) < 2) continue; const x = px + k * TS * 1.2; W.projectiles.push({ kind: 'arrow', x: x - 5, y: ceilingOver(W, x, W.player.y) + 6, w: 10, h: 6, vx: 0, vy: 140 + Math.abs(k) * 12, g: 500, life: 5 }); } }],
+    ['Geyser Field', W => { const px = W.player.x + W.player.w / 2; for (const d of [-9, -7, -5, -3.5, 3.5, 5, 7, 9]) warnAt(W, px + d * TS, fy => ({ x: px + d * TS - 10, y: fy - 20, w: 20, h: 20, vx: 0, vy: -560, g: 600, life: 1.6 })); }],
+    ['Crossfire', W => { const y = W.player.y + W.player.h - 10; for (const d of [-1, 1]) for (const k of [0, 1, 2, 3]) shot(W, d < 0 ? arenaRight(W) - 10 : arenaLeft(W) + 10, y - k * TS * 1.3, -d * (200 + k * 40), 0, { w: 14, h: 14 }); }],
+    ['Fire Spiral', (W, e, X) => { const ex = e.x + e.w / 2, ey = e.y + e.h / 2, n = 6 * X; for (let k = 0; k < n; k++) { const a = k / n * TAU * 2 + (e.furyN || 0) * .4; shot(W, ex, ey, Math.cos(a) * (110 + k * 6), Math.sin(a) * (110 + k * 6)); } }],
+    ['Bubble Field', W => acrossArena(W, 12, x => W.projectiles.push({ kind: 'bubble', x: x - 8, y: floorY(W, x) - 18, w: 16, h: 16, vx: 0, vy: -70, life: 6 }))],
+    ['Seed Fan', (W, e, X) => { const ex = e.x + e.w / 2; for (let k = -3 * X / 2; k <= 3 * X / 2; k++) W.projectiles.push({ kind: 'seed', x: ex - 4, y: e.y + 6, w: 8, h: 8, vx: k * 45, vy: -480 + Math.abs(k) * 18, g: 900, life: 3 }); }],
+    ['Gear Run', W => { const y = floorY(W, W.player.x) - 20; for (const d of [-1, 1]) for (const k of [0, 1, 2]) W.projectiles.push({ kind: 'gear', x: d < 0 ? arenaRight(W) - 24 : arenaLeft(W) + 6, y: y - k * TS * 1.6, w: 18, h: 18, vx: -d * (200 + k * 60), vy: 0, life: 5 }); }],
+    ['Crystal Field', W => acrossArena(W, 10, x => warnAt(W, x, fy => ({ kind: 'crystal', x: x - 6, y: fy - 14, w: 12, h: 12, vx: 0, vy: -560, g: 900, life: 2 })))],
+    ['Brood', (W, e) => minionsNear(W, e, 'B', 3)],
+    ['Ceiling Slam', W => { const gap = Math.floor(Math.random() * 12); acrossArena(W, 12, (x, k) => { if (Math.abs(k - gap) > 1) W.projectiles.push({ kind: 'rock', x: x - 7, y: ceilingOver(W, x, W.player.y) + 2, w: 14, h: 14, vx: 0, vy: 0, g: 700, life: 4 }); }); }],
+  ];
+  const furyKits = {};
+  function furyKit(e) {
+    if (furyKits[e.type]) return furyKits[e.type];
+    const taken = new Set(Object.values(furyKits).map(k => k.names.join()));
+    let h = 0; for (const c of e.type) h = (h * 131 + c.charCodeAt(0)) | 0;
+    for (let salt = 0; ; salt++) {
+      const R = LF.rng(h + salt * 7919), pool = FURY_LIB.slice(), kit = [];
+      while (kit.length < 4) kit.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
+      const names = kit.map(k => k[0]);
+      if (!taken.has(names.join()) || salt > 50) return furyKits[e.type] = { kit, names, every: FURY_EVERY * (.8 + (Math.abs(h) % 5) * .1) };
+    }
+  }
+  // The last life: with one hit left, a boss has its signature move for good (FINALE), not just in
+  // a fury: it lets it loose every few seconds, on top of everything else.
+  const LAST_EVERY = 4;
+  function stepLast(W, e, dt) {
+    const f = FINALE[e.type];
+    if (!f || !e.awake || e.rest > 0 || e.chase) return;
+    if (!e.lastOn) { e.lastOn = true; e.lastT = 2; W.floaters.push({ x: e.x + e.w / 2, y: e.y - 40, t: `LAST STAND: ${f[0]}!`, life: 2.4, c: '#FFB547' }); W.shake = Math.max(W.shake, .3); W.emit('roar'); return; }
+    e.lastT -= dt;
+    if (e.lastT > 0) return;
+    e.lastT = LAST_EVERY;
+    f[1](W, e); ring(W, e.x + e.w / 2, e.y + e.h / 2, Math.max(e.w, e.h) * 1.4, '255,181,71', .5); W.shake = Math.max(W.shake, .3);
+  }
   function stepFury(W, e, dt) {
     e.fury -= dt; e.dazed = 0;
     const ex = e.x + e.w / 2, ey = e.y + e.h / 2;
@@ -2361,16 +2407,13 @@
     }
     e.furyHit -= dt;
     if (e.furyHit > 0) return;
-    e.furyHit = FURY_EVERY; e.furyN++;
+    const fk = furyKit(e);
+    e.furyHit = fk.every; e.furyN++;
     if (e.finale && e.furyN % 2 === 0) { e.finale[1](W, e); ring(W, ex, ey, Math.max(e.w, e.h) * 1.4, '255,181,71', .5); W.shake = Math.max(W.shake, .3); W.emit('roar'); return; }
     const kind = furyKind(e), step = e.furyN % 4;
-    if (step === 1) {
-      if (kind === 'leap' && e.ground) furyLeap(W, e);
-      else if (kind === 'fly') furyDart(W, e);
-      else rockRain(W, 4 * FURY_X, 12, true);
-    } else if (step === 2) emberRing(W, e, 8 * FURY_X);
-    else if (step === 3) fireAround(W, true);
-    else rockRain(W, 4 * FURY_X, 14, true);
+    // (Every fourth beat a walker leaps or a flyer darts first; every beat is one of the boss's own four lashes.)
+    if (step === 1) { if (kind === 'leap' && e.ground) furyLeap(W, e); else if (kind === 'fly') furyDart(W, e); }
+    fk.kit[(step + 3) % 4][1](W, e, FURY_X);
     ring(W, ex, ey, Math.max(e.w, e.h), '255,77,61', .4);
     W.shake = Math.max(W.shake, .25);
   }
