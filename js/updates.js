@@ -7,6 +7,7 @@
   const LF = window.LF;
   LF.UPDATES = [
     { date: '2026-12-06', title: 'Storm Parkour', items: [
+      'Five more guns to buy: Dual Pistols (110 ammo, two rounds a shot), Assault Rifle (160), Machine Gun (220, sixty rounds), Auto Shotgun (260, fully automatic) and Minigun (400, a hundred and fifty rounds, about 28 a second). Each has three tiers like the others.',
       'Every gun’s shots fly the same distance (about 21 blocks, the pistol’s), the shotgun and sawed-off included; only a tier upgrade makes them reach further (x1.15, x1.3).',
       'Every gun holds at least 20 rounds (pistol, revolver, shotgun and sawed-off went up to 20), and the HUD shows how many reloads you have left (your ammo, 1 a reload) beside the rounds in your gun.',
       'Gun tiers: every gun has three tiers; buy the next with ammo in your items and it gets stronger: a bigger magazine (x1.25, then x1.5), faster fire (x1.15, x1.3), faster reloads (x.85, x.7) and harder hits (x1.5, x2 damage). Practice: every gun at tier 3.',
