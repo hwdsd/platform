@@ -560,7 +560,7 @@
       }
     }
 
-    // Star coins: big gold coins with a star, bobbing and turning; one you've already got from
+    // Coins: big gold coins with a star, bobbing and turning; one you've already got from
     // an earlier run is a golden dashed ring, and a just-taken one swells and fades.
     function drawCoins(W) {
       for (const c of W.coins || []) {

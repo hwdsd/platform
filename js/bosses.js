@@ -1612,7 +1612,7 @@
     out.push({ chapter: 'The Star Road', name: `Star of ${w.replace(/^The /, '')}`, starOf: k, since: 14, dark: .92, map: ['P........D', '##########'] });
   });
   // ...and the last of all, Star of Star Road: the hardest level there is, opened by holding
-  // every star coin on the rest of the Star Road (see special.js and ui.js). (Its starOf is the
+  // every coin on the rest of the Star Road (see special.js and ui.js). (Its starOf is the
   // Star Road itself, the tenth world.)
   out.push({ chapter: 'The Star Road', name: 'Star of Star Road', starOf: 9, starOfStars: true, since: 18, dark: .96, map: ['P........D', '##########'] });
   // Every tower and castle by the name it's known by (finalName). (Named last, once everything

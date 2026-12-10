@@ -60,7 +60,7 @@
       for (let k = 0; k < n; k++) {
         const m = leg >= legs.length / 2 && k % 3 === 2 ? 2 : 1;
         s(bx, by, 'F'); s(bx - m, by, '|'); s(bx + m, by, '|');
-        // (A star coin in each stretch, halfway up, right on the way: between this bat and the
+        // (A coin in each stretch, halfway up, right on the way: between this bat and the
         // next, a row over the next, where you steer across at the top of the bounce.)
         if (k === n >> 1) s(bx + dir, by - 3, '¢');
         if (k < n - 1) { if (bx + 2 * dir > 13 || bx + 2 * dir < 4) { dir = -dir; bx += 3 * dir; } else bx += 2 * dir; by -= 2; }

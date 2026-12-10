@@ -126,7 +126,7 @@
         if (R() < .25) s(c + 1, t - 5, pick(foes));
         keepClear(c - 1, c + 1); take(c - 1, c + 1);
       }
-      // Things to have: three lanterns (lit as you pass under), three star coins and a yellow
+      // Things to have: three lanterns (lit as you pass under), three coins and a yellow
       // apple up over the track (jump for them), apples, ammo and a green apple at hand height.
       const spot = (frac, up) => {
         for (let d = 0; d < 60; d++) for (const sg of [1, -1]) {
@@ -155,7 +155,7 @@
   // - a wall too tall to jump, with a step before it: up the step, onto the wall, over;
   // - a hurdle under a row of spike balls: a small hop, not a big jump;
   // - a tower of three steps, each higher, two rows up at a time.
-  // Lanterns, star coins and apples up in the cage between the runs.
+  // Lanterns, coins and apples up in the cage between the runs.
   const LW = 12, CAGE = 8, LIFT_SPEED = 80, LH = 26;
   const LIFT_NAMES = ['Spike Lift', 'Barnacle Lift', 'Gear Lift', 'Cloud Lift', 'Market Lift', 'Ash Lift', 'Crystal Lift', 'Last Lift'];
   // Each formation: draw it at column c over the cage's floor row y, and say how wide it is.
@@ -198,7 +198,7 @@
         runs.push({ c0, c1: c, kinds });
         c += LW + ri(2, 5);
       }
-      // Lanterns, star coins, a yellow apple and apples in the breathers.
+      // Lanterns, coins, a yellow apple and apples in the breathers.
       const gapAt = k => { const rn = runs[Math.min(runs.length - 1, k)]; return rn.c1 + 4; };
       const n = runs.length;
       for (const f of [.25, .5, .75]) s(gapAt(Math.floor(n * f)), y - 3, 'L');

@@ -1,5 +1,5 @@
 // Lanternfall: the Star Road, the special world after the Last Dark. It has a level for each
-// world, opened by holding every star coin in that world (ui.js). Each is a level from that
+// world, opened by holding every coin in that world (ui.js). Each is a level from that
 // world (the one in the middle of it), just as long as it is when you play it there (see
 // lengthen.js), made far harder:
 // - no big ammo crates (the fruit stays);

@@ -1,4 +1,4 @@
-// Lanternfall: star coins. Every story level, tower and castle has three (¢), placed when
+// Lanternfall: coins. Every story level, tower and castle has three (¢), placed when
 // you play it (the same every time), in the hardest places to get to: the level is split into
 // thirds along its length (in a tower or castle, the way up to the boss's arena), and in each
 // the coin goes where it's most out of the way (the highest above the way most people go, or

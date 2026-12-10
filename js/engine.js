@@ -123,7 +123,7 @@
   // Health: you have HP (100, and 50 more for each green apple you hold); a hit takes off the
   // damage of whatever hit you (ENEMY_DMG, or the hazard's own), and at none you die. Health
   // comes back only from apples (APPLE_HEAL each) and a yellow apple's regeneration.
-  const HP = LF.HP = 100, RIPE_HP = 50, APPLE_HEAL = LF.APPLE_HEAL = 25, EAT_TIME = LF.EAT_TIME = .75;   // (an apple takes EAT_TIME seconds to eat: a hit in that time spoils it)
+  const HP = LF.HP = 100, RIPE_HP = 50, APPLE_HEAL = LF.APPLE_HEAL = 25, EAT_TIME = LF.EAT_TIME = .75;   // (holding H for EAT_TIME seconds eats an apple from your items)
   const LAVA_DMG = 99, HORDE_DMG = 99;   // (lava and the horde: nearly all you have)
   // ...and they throw you: LAUNCH_TILES high (or, the horde sometimes, that far sideways).
   const LAUNCH_TILES = 10;
@@ -328,7 +328,7 @@
       // counting left to right, leads to the k-th n). They join the parts of a tower.
       else if (c === 'j') { W.passages.push({ tx: x, ty: y, x: x * TS, y: (y - 1) * TS + 4, w: 32, h: 60, open: true, glow: 1 }); tiles[y][x] = ' '; }
       else if (c === 'n') { W.entries.push({ tx: x, ty: y }); tiles[y][x] = ' '; }
-      // ¢ is a star coin (three to a story level, see coins.js). def.coinsHave says which of
+      // ¢ is a coin (three to a story level, see coins.js). def.coinsHave says which of
       // them you've already got (they show faded).
       else if (c === '¢') { const k = W.coins.length; W.coins.push({ k, tx: x, ty: y, x: x * TS + 16, y: y * TS + 16, taken: false, had: !!(def.coinsHave && def.coinsHave[k]), pop: 0 }); tiles[y][x] = ' '; }
       // ĵ and ň: the doors joining a lengthened level's sections (see lengthen.js), paired
@@ -529,7 +529,7 @@
     if (W.horde) W.horde.f = playerAlong(W.horde, W.player) - HORDE_BACK;
     if (W.horde && def.arenaX) W.horde.dormant = true;
     W.emit = (type, data) => W.events.push({ type, data });
-    // Star coins are numbered by the third of the level they're in (start to end: left to
+    // Coins are numbered by the third of the level they're in (start to end: left to
     // right, or bottom to top in a tall level), not by where they are, which can change with
     // an update: so the coin you got from a third stays got, and can't be got again.
     // (coins.js says which third each is in, def.coinSlots, as some are down in secret
@@ -773,7 +773,6 @@
       W.shake = .12; W.emit('shield');
       return;
     }
-    spoilEating(W, p);
     if (p.hp > dmg) {
       // (Knocked upwards, straight up, out of whatever hit you.)
       p.hp -= dmg; p.inv = 1; p.vy = -560; p.jumping = false; p.hit = .3;
@@ -785,39 +784,23 @@
     if (p.tomato) { p.hp = 1; return tomatoSave(W, p); }
     p.hp = 0; return kill(W);
   }
-  // Eating an apple from your items in a level (H): false at full health.
-  // It takes EAT_TIME seconds: the apple's eaten (and the HP come) when they're up; a hit in
-  // between interrupts it (the apple isn't used). Returns false at full health, 'busy' if you're
-  // already eating one, else true (started; the UI takes the apple from your items on 'ate').
-  LF.eatApple = W => {
-    const p = W.player;
-    if (p.dead || W.cleared || (p.hp ?? LF.maxHp(p)) >= LF.maxHp(p)) return false;
-    if (p.eating) return 'busy';
-    p.eating = { t: EAT_TIME, item: true };
-    W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'eating…', life: EAT_TIME, c: '#FFE2A8' });
-    return true;
-  };
-  // The eating's done (or spoiled by a hit).
-  function stepEating(W, p, dt) {
-    const e = p.eating;
-    if (!e) return;
-    if (p.dead) { p.eating = null; return; }
-    e.t -= dt;
+  // Eating an apple from your items in a level: hold H (input.eat) for EAT_TIME seconds and
+  // you eat one (+APPLE_HEAL HP: the UI takes it from your items on 'ate'); keep holding and you
+  // keep eating, one every EAT_TIME seconds, till you're full or out of apples (input.apples).
+  // You move at half speed while you do. Nothing interrupts it, hits included; letting go starts
+  // the apple over.
+  function stepEating(W, p, input, dt) {
+    const max = LF.maxHp(p), can = input.eat && (input.apples || 0) > 0 && !p.dead && !W.cleared && (p.hp ?? max) < max;
+    if (!can) { p.eating = false; p.eatT = 0; return; }
+    if (!p.eating) { p.eating = true; p.eatT = 0; W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'eating…', life: EAT_TIME, c: '#FFE2A8' }); }
+    p.eatT += dt;
     if (Math.random() < dt * 20) W.particles.push({ x: p.x + p.w / 2 + (Math.random() - .5) * 10, y: p.y + 6, vx: 0, vy: -30, life: .3, max: .3, c: '#E5484D', size: 2, g: 0 });
-    if (e.t > 0) return;
-    p.eating = null;
+    if (p.eatT < EAT_TIME) return;
+    p.eatT = 0; input.apples--;
     LF.heal(p, APPLE_HEAL);
     burst(W, p.x + p.w / 2, p.y + p.h / 2, 14, ['#E5484D', '#9FF07A', '#FFF6C2'], 120, 100, 2.5);
     W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: `+${APPLE_HEAL} HP`, life: 1, c: '#9FF07A' });
-    if (e.fruit) { W.got.a = (W.got.a || 0) + 1; W.emit('fruit', { type: 'a' }); }
-    else { W.emit('fruit', { type: 'a' }); W.emit('ate'); }
-  }
-  function spoilEating(W, p) {
-    const e = p.eating;
-    if (!e) return;
-    p.eating = null;
-    if (e.fruit) { e.fruit.taken = false; e.fruit.regrow = 0; e.fruit.pop = 1; }
-    W.floaters.push({ x: p.x + p.w / 2, y: p.y - 14, t: 'interrupted!', life: 1, c: '#FF8A8A' });
+    W.emit('fruit', { type: 'a' }); W.emit('ate');
   }
 
   // The tomato: a hit that would take your last HP, and it takes the hit instead (and is gone). Then
@@ -3640,6 +3623,7 @@
   }
 
   function stepPlayer(W, p, input, dt) {
+    stepEating(W, p, input, dt);
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     // S (carry): carrying a shell, a press lets it go, kicked off ahead of you. (Picking one
     // up is in the enemy checks below: hold S and run into a shell lying still.)
@@ -3670,7 +3654,6 @@
       }
     } else p.healT = 0;
 
-    stepEating(W, p, dt);
     if (dir && p.lock <= 0) p.face = dir;
     // Right after a wall jump, steering is weak so the kick carries you off the wall.
     const wet = inWater(W, p);
@@ -3681,7 +3664,7 @@
     p.wet = wet;
     // (A watermelon makes you FAST times quicker on your feet. In water you move along just as
     // fast as you run on land.)
-    const T = playerTune(W.def), grav = G * T.gravity, run = RUN * T.run * (p.fast > 3 ? FAST * 1.45 : p.fast > 2 ? FAST * 1.3 : p.fast > 1 ? FAST * 1.15 : p.fast > 0 || p.rush > 0 ? FAST : 1);
+    const T = playerTune(W.def), grav = G * T.gravity, run = RUN * T.run * (p.eating ? .5 : 1) * (p.fast > 3 ? FAST * 1.45 : p.fast > 2 ? FAST * 1.3 : p.fast > 1 ? FAST * 1.15 : p.fast > 0 || p.rush > 0 ? FAST : 1);
     const accel = p.onGround ? (p.ice ? (dir ? 450 : 120) : dir ? 2600 : 2200) : p.lock > 0 ? 250 : (dir ? 1700 : 700) * T.air;
     p.vx = approach(p.vx, dir * run, accel * dt);
 
@@ -4141,15 +4124,6 @@
     for (const f of W.fruits) {
       if (f.taken || Math.abs(cx - f.x) > 20 || Math.abs(cy - f.y) > 22) continue;
       const spec = LF.FRUITS[f.type];
-      // An apple takes EAT_TIME seconds to eat (at full health it's just taken, as ever; one at a time).
-      if (f.type === 'a' && (p.hp ?? LF.maxHp(p)) < LF.maxHp(p)) {
-        if (p.eating) continue;
-        f.taken = true; f.regrow = W.def.noRegrow ? Infinity : REGROW; f.pop = 1;
-        p.eating = { t: EAT_TIME, fruit: f };
-        burst(W, f.x, f.y, 16, [spec.color, '#FFF6C2'], 130, 150, 2.5);
-        W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'eating…', life: EAT_TIME, c: '#FFE2A8' });
-        continue;
-      }
       f.taken = true; f.regrow = W.def.noRegrow ? Infinity : REGROW; f.pop = 1;
       LF.applyFruit(p, f.type);
       W.got[f.type] = (W.got[f.type] || 0) + 1;
@@ -4158,7 +4132,7 @@
       W.emit('fruit', { type: f.type });
     }
 
-    // Star coins: touch one to pick it up (it's yours for good when you finish the level; die
+    // Coins: touch one to pick it up (it's yours for good when you finish the level; die
     // first and it isn't). One you already have is only a ring: nothing to pick up.
     // (A shell you've kicked or are carrying picks a coin up for you too.)
     const shellOn = c => W.enemies.some(s => s.type === 'ĸ' && s.alive && (s.state === 'spin' || s.state === 'carried') && Math.abs(s.x + s.w / 2 - c.x) < s.w / 2 + 10 && Math.abs(s.y + s.h / 2 - c.y) < s.h / 2 + 10);

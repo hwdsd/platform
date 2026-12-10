@@ -18,7 +18,7 @@
     set(k, v) { try { localStorage.setItem('lanternfall.' + k, JSON.stringify(v)); } catch (e) {} },
   };
   let progress = store.get('progress', {});
-  // Star coins you've got, by level: coins[i] = [true/false ×3] (kept once you finish the level).
+  // Coins you've got, by level: coins[i] = [true/false ×3] (kept once you finish the level).
   let coins = store.get('coins', {});
   const coinCount = i => (coins[i] || []).filter(Boolean).length;
   const FRUIT_ICON = LF.FRUIT_ICON = { a: '🍎', o: '🍊', b: '🍌', m: '🍉', p: '🍐', 'ƥ': '🍍', 'ǥ': '🍇', 'ƫ': '🍑', 'ɯ': '🥭', s: '🍓', 'ç': '🍒', 'ƀ': '🫐', 'ŧ': '🍅', 'ǵ': '🍏', 'ǫ': '🥝', 'ý': '💛', 'ċ': '🥥' };
@@ -144,7 +144,7 @@
   // ---------- state ----------
   let screen = 'title', W = null, playDef = null, playCtx = null;
   const cam = { x: 0, y: 0, zoom: 1 };
-  const input = { left: false, right: false, jump: false, down: false, jumpPressed: false, fire: false, firePressed: false, rocket: false, rocketPressed: false, grenade: false, grenadePressed: false, kill: false, killPressed: false, dyn: false, dynPressed: false, laser: false, laserPressed: false, spinPressed: false, big: false };
+  const input = { left: false, right: false, jump: false, down: false, jumpPressed: false, fire: false, firePressed: false, rocket: false, rocketPressed: false, grenade: false, grenadePressed: false, kill: false, killPressed: false, dyn: false, dynPressed: false, laser: false, laserPressed: false, spinPressed: false, big: false, eat: false, apples: 0 };
   let attract = LF.createWorld(LF.LEVELS[0]);
   let story = { time: 0, falls: 0 };
 
@@ -1055,11 +1055,11 @@
   // Very, very hard: the hardest, biggest levels the generator makes, dark, crowded with
   // Shellbacks, and two goals on top of reaching the door (deaths cost time: the clock runs on),
   // a different pair each day: beat the clock (tight for the level's length), kill nothing,
-  // get all three star coins, fire no shot.
+  // get all three coins, fire no shot.
   const DAILY_GOALS = [
     { id: 'fast', text: s => `under ${s} seconds`, ok: (r, s) => r.time < s },
     { id: 'pacifist', text: () => 'without killing an enemy', ok: r => r.pacifist },
-    { id: 'coins', text: () => 'with all three star coins', ok: r => r.coins >= 3 },
+    { id: 'coins', text: () => 'with all three coins', ok: r => r.coins >= 3 },
     { id: 'noshoot', text: () => 'without firing a shot', ok: r => r.shots === 0 },
   ];
   const PAIRS = [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]];
@@ -1221,13 +1221,12 @@
   }
   // Apples you can eat in a level (H): all you like in practice, none in Hardcore.
   const applesToEat = () => (hardcore ? 0 : practice ? Infinity : inventory.a || 0);
-  function eatApple() {
+  // Hold H (or the 🍎 button) to eat apples from your items (see stepEating in engine.js): one every
+  // 0.75 seconds while you hold it, till you're full or out. The apple's used up when it's eaten ('ate').
+  function tryEat() {
     if (screen !== 'play' || !W || W.player.dead) return;
     if (!applesToEat()) return flash(hardcore ? 'No fruit in Hardcore' : 'No apples in your items');
-    const r = LF.eatApple(W);
-    if (r === 'busy') return;
-    if (!r) return flash('You’re at full health');
-    // (The apple's used up when it's been eaten: see the 'ate' event.)
+    if ((W.player.hp ?? LF.maxHp(W.player)) >= LF.maxHp(W.player)) flash('You’re at full health');
   }
   const powersText = p => [p.stack ? '✨ stacking' : '', p.green ? `🍏 ripe (${LF.maxHp(p)} HP)` : '', ...Object.entries(LF.POWERS).map(([t, k]) => p[k] ? `${FRUIT_ICON[t]} ${LF.FRUITS[t].power.toLowerCase()}${p[k] > 1 ? ' ×' + p[k] : ''}` : '')].filter(Boolean).join(' · ') || 'none';
   function showInventory() {
@@ -1339,7 +1338,7 @@
         <li>Every level has a clock: 300 seconds, 400 in a castle (a tower’s boss arena adds 100 seconds when you reach it, a castle’s 200); come back at a lantern and the clock gives you the share of the level still ahead of it, plus 30 seconds (never under 150 seconds): at 50 seconds left a hurry-up tune plays and the music speeds up; when it runs out you die (fruit groves have their own short clocks)</li>
         <li>Push into a wall to slide down it · jump off walls to climb</li>
         <li>Lift levels: step into the tall cage lift and it carries you along, and you can't get out till it stops by the door · it carries you through formations of blocks that sweep through the cage: vault the hurdles, run up the staircases, get onto a window's low wall and through its gap, up the step and over a wall too tall to jump, a small hop over a hurdle under spike balls, up a tower of steps · get pinned against the cage's back post and you're crushed</li>
-        <li>Rides (every world has some, just before its castle): step onto the raft at the start and it races you the whole level along its dotted track, over hills and down dips, to the door, so stay on it; there's a lava floor below · walls stand across the track with a slot for the raft: jump in good time, before you reach the wall (in the air you keep going with the raft, and land on it on the far side) · in the spiked tunnels, don't jump · where the track dunks down into the lava floor the car's under for half a second: jump just before it dives, and land on the car as it climbs back out · shoot the shot gates open (three hits) before you reach them: there's ammo just before each · fire bars and pendulums swing over the track · lanterns light as you pass under them; come back at one and the raft's waiting there · star coins and a yellow apple float over the track: jump for them · the car bends over the hills · at the end of the track it flies off and falls: jump across to the door's ledge before it goes</li>
+        <li>Rides (every world has some, just before its castle): step onto the raft at the start and it races you the whole level along its dotted track, over hills and down dips, to the door, so stay on it; there's a lava floor below · walls stand across the track with a slot for the raft: jump in good time, before you reach the wall (in the air you keep going with the raft, and land on it on the far side) · in the spiked tunnels, don't jump · where the track dunks down into the lava floor the car's under for half a second: jump just before it dives, and land on the car as it climbs back out · shoot the shot gates open (three hits) before you reach them: there's ammo just before each · fire bars and pendulums swing over the track · lanterns light as you pass under them; come back at one and the raft's waiting there · coins and a yellow apple float over the track: jump for them · the car bends over the hills · at the end of the track it flies off and falls: jump across to the door's ledge before it goes</li>
         <li>Health: you have 100 HP (150 with a 🍏 green apple, 200 with two), shown top left · each enemy hits for its own damage: a beetle, bat, frog or spider 15, an ember pot, archer, wasp, Shellback or water creature 20, a Thornback or Spark 25, a ram, wraith or lava bubble 30, a golem 35, a TNT cart 40, a boss 35, a giant boss 40; spikes 25, pendulums, fire bars and crushers 30, boss shots 15–30 · health doesn't come back by itself (only a 💛 yellow apple regenerates it) · 🍎 apples heal 25: pick them up, or press <kbd>H</kbd> to eat one from your items · while you're invincible (just after a hit, or in a tomato rush) lava's like water: swim in it, it can't hurt you · otherwise lava and the horde take 99 HP a touch and throw you: lava ten blocks straight up, the horde ten blocks up or now and then ten blocks sideways, ahead of it; falling out of the world kills outright</li>
         <li>Damage: a bullet does 1, a big (<kbd>Shift</kbd>) shot 2, an explosion 3 (a grenade's two smaller bounce blasts 2), dynamite 4 and a nuke 6; every big shot does twice its damage (a big kill shot is two hits on a boss), and lava doubles a blast again · golems, TNT carts and bosses all feel the difference (a tower or castle boss counts it towards the 10 gun hits that send it into a fury)</li>
         <li>Shellbacks: stomp one into its shell, touch the shell to kick it (it knocks out enemies, hits bosses, picks up coins for you, and comes back off walls) · hold <kbd>S</kbd> and run into a shell lying still to carry it (it can't come out while you hold it), press <kbd>S</kbd> again to let it go, kicked off ahead of you · stomp a Shellback or shell in mid-air for a big bounce: that's the shell jump: throw a shell off a ramp across a gap; it bounces off the wall on the far side and flies back off the lip there, and you jump from the edge and land on it in the air (in mid-air a shell's easy to land on: feet over its middle will do)</li>
@@ -1354,7 +1353,7 @@
         <li>Wheels turn their platforms round and round: ride one to the top · in the Sky Roads there's no floor at all, just the long drop</li>
         <li>Lanterns are checkpoints (one a level, two in a tower, three in the castle): dying sends you back to the map, but go into the same level again and you start at the lantern you lit; play another level first and it's put out</li>
         <li>Towers: climb, then the battlements, then the boss; beating the boss ends the level</li>
-        <li>Star coins: three in every level (★ in the HUD and on the map); they're yours once you finish the level. Beat the Last Dark and Night's End's cannon opens the Star Road, a world of nine very hard levels, one for each world: each opens once you hold every star coin in its world</li>
+        <li>Coins: three in every level (★ in the HUD and on the map); they're yours once you finish the level. Beat the Last Dark and Night's End's cannon opens the Star Road, a world of nine very hard levels, one for each world: each opens once you hold every coin in its world</li>
         <li>Practice mode (on the map): every level open, lava's like water (swim through it, it doesn't hurt), and nothing counts: no progress, awards or secret exits, your carried powers and ammo aren't used or changed, Fruit Groves give nothing to keep (and aren't used up), and items can't be used · <kbd>Z</kbd> set a checkpoint · <kbd>X</kbd> remove the latest · <kbd>C</kbd> explosive round</li>
         <li>Dying loses all your ammo (and your fruit powers) · <kbd>R</kbd> give up: you die (back to the map; lit lanterns are kept) · <kbd>Shift</kbd>+<kbd>R</kbd> restart the whole level from the start, lanterns out (also a death: powers and ammo gone) · <kbd>Esc</kbd> pause · <kbd>M</kbd> sound ${muted ? 'off' : 'on'} · <kbd>N</kbd> music ${store.get('music', true) ? 'on' : 'off'}</li>
       </ul>
@@ -1406,7 +1405,7 @@
     // (A Star Road level is built from its world's level, already as long: special.js.)
     if (def.starOf != null && LF.starLevel) def = LF.starLevel(def);
     else if ((ctx.kind === 'story' || ctx.kind === 'practice') && LF.lengthen) def = LF.lengthen(def);
-    // Three star coins in it (coins.js); the ones you've already got show faded.
+    // Three coins in it (coins.js); the ones you've already got show faded.
     if ((ctx.kind === 'story' || ctx.kind === 'practice') && LF.addSlopes) def = LF.addSlopes(def);
     if ((ctx.kind === 'story' || ctx.kind === 'practice') && LF.addCrowd) def = LF.addCrowd(def);
     if ((ctx.kind === 'story' || ctx.kind === 'practice') && LF.addCoins) def = { ...LF.addCoins(def), coinsHave: coins[ctx.index] || [] };
@@ -1562,7 +1561,7 @@
       if (!secret) {
         if (isBest) { book[i] = { best: t, falls }; store.set(hardcore ? 'progressHC' : 'progress', book); }
         if (hardcore && !progress[i]) { progress[i] = { best: t, falls }; store.set('progress', progress); }
-        // The star coins you picked up are yours now.
+        // The coins you picked up are yours now.
         if (W.coinsGot) { coins[i] = [0, 1, 2].map(k => !!((coins[i] || [])[k] || W.coinsGot[k])); store.set('coins', coins); }
         LF.awards.clear({ kind: 'story', index: i, time: t, falls, hardcore, horde: !!W.horde, pacifist: W.foes0.length > 0 && W.foes0.every(e => e.alive), skyborne: !!W.leftGround && !W.touchedDown && !W.def.resume, storyLit: Object.keys(progress).length, hcLit: Object.keys(progressHC).length, progress, secrets: Object.keys(secrets).length });
         story.time += t; story.falls += falls;
@@ -1751,7 +1750,7 @@
   const ACTIONS = {
     story: d => {
       const lv = LF.LEVELS[+d.i];
-      if (lv.starOf != null && !starOpen(+d.i)) { const c = starCoins(+d.i); return flash(`Collect every star coin ${lv.starOfStars ? 'on the rest of the Star Road' : `in ${LF.WORLDS[lv.starOf].name}`} to open this (${c.have} of ${c.all})`); }
+      if (lv.starOf != null && !starOpen(+d.i)) { const c = starCoins(+d.i); return flash(`Collect every coin ${lv.starOfStars ? 'on the rest of the Star Road' : `in ${LF.WORLDS[lv.starOf].name}`} to open this (${c.have} of ${c.all})`); }
       if (practice) return play(LF.LEVELS[+d.i], { kind: 'practice', index: +d.i });
       story = +d.i === 0 ? { time: 0, falls: 0 } : story; play(LF.LEVELS[+d.i], { kind: 'story', index: +d.i });
     },
@@ -1851,7 +1850,7 @@
   // ---------- input ----------
   // (No WASD: A is the kill shot.)
   const heldKeys = new Set();   // (the keys down right now: see keyup)
-  const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', Space: 'jump', KeyZ: 'jump', ArrowDown: 'down', KeyE: 'fire', KeyF: 'fire', KeyX: 'rocket', KeyC: 'laser', KeyQ: 'grenade', KeyA: 'kill', KeyD: 'dyn', KeyS: 'carry', KeyW: 'nuke' };
+  const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', Space: 'jump', KeyZ: 'jump', ArrowDown: 'down', KeyE: 'fire', KeyF: 'fire', KeyX: 'rocket', KeyC: 'laser', KeyQ: 'grenade', KeyA: 'kill', KeyD: 'dyn', KeyS: 'carry', KeyW: 'nuke', KeyH: 'eat' };
   const SHOTS = ['fire', 'rocket', 'grenade', 'kill', 'dyn', 'nuke', 'laser'];
   // Big shots: hold Shift, or on a phone tap BIG to switch them on until tapped again.
   let bigLock = false;
@@ -1888,8 +1887,8 @@
         if (k === 'carry' && !input.carry && !e.repeat) input.carryPressed = true;
         input[k] = true; heldKeys.add(e.code);
       }
-      // H eats an apple from your items: it heals (see eatApple).
-      if (e.code === 'KeyH' && !e.repeat) eatApple();
+      // H (held) eats apples from your items: it heals (see stepEating).
+      if (e.code === 'KeyH' && !e.repeat) tryEat();
       // R gives up: it's a death like any other (back to the map, your lit lanterns kept), and
       // in the story you lose everything you were carrying too: fruit powers and ammo.
       if (e.code === 'KeyR' && !e.repeat && !W.cleared && playCtx.kind !== 'house' && playCtx.kind !== 'garden') { if (e.shiftKey) hardRestart(); else if (!W.player.dead) giveUp(); }
@@ -1924,7 +1923,8 @@
     el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off);
     el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);
   }
-  $('t-eat').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); eatApple(); });
+  $('t-eat').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); input.eat = true; tryEat(); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('t-eat').addEventListener(ev, () => { input.eat = false; });
   bindTouch('t-left', 'left'); bindTouch('t-right', 'right'); bindTouch('t-jump', 'jump'); bindTouch('t-down', 'down'); bindTouch('t-fire', 'fire'); bindTouch('t-rocket', 'rocket'); bindTouch('t-grenade', 'grenade'); bindTouch('t-kill', 'kill'); bindTouch('t-dyn', 'dyn'); bindTouch('t-laser', 'laser');
   $('t-pause').addEventListener('click', () => pause());
   $('t-big').addEventListener('pointerdown', e => {
@@ -1995,6 +1995,7 @@
     else if (W && (screen === 'play' || screen === 'paused' || screen === 'clear' || screen === 'inv')) {
       if (screen !== 'paused' && screen !== 'inv') {
         acc += dt;
+        input.apples = applesToEat();
         while (acc >= STEP) { LF.step(W, input, STEP, true); acc -= STEP; }
       }
       if (playCtx.kind === 'garden') stepGarden();
