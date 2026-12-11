@@ -7,6 +7,7 @@
   const LF = window.LF;
   LF.UPDATES = [
     { date: '2026-12-06', title: 'Storm Parkour', items: [
+      'No recoil: firing a gun, the kill shot or an explosive no longer pushes you back.',
       'Some guns aren’t automatic: the Revolver, Shotgun, Sawed-off and Burst Rifle fire once a press (a burst, for the Burst Rifle); hold the button and nothing more happens. The rest keep firing while you hold it.',
       'Guns have a consistency (how true the shots fly): the pistol 90%, the minigun 35%, and so on; each tier tightens it; the OP is a perfect 100%. Multishot (the kiwi) now just multiplies a gun’s bullets: two, three, four or five times as many, side by side, so a shotgun with it fires a wall of pellets.',
       'The OP: a gun to end all guns, for 10,000 ammo (tier 2 20,000, tier 3 30,000): 300 rounds a magazine, a fast reload, ten pellets a shot at 40 shots a second, triple damage and half as far again in range: even at its first tier it beats every other gun’s top tier at everything.',

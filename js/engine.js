@@ -3877,8 +3877,7 @@
         const dy = N > 1 ? Math.max(-24, Math.min(24, (k - (N - 1) / 2) * 3)) : 0;
         W.bullets.push({ id: ids[k % count], x: g.x, y: g.y + dy, vx: p.face * BULLET * gun.speed, vy: f * 100, life: gun.life, s, dmg: gun.dmg });
       }
-      p.vx -= p.face * 40 * (gun.pellets > 1 ? 2 : 1);
-      W.emit('shoot');
+      W.emit('shoot');   // (no recoil: firing doesn't push you back)
     };
     if (p.burstLeft > 0) {
       p.burstT -= dt;
@@ -3909,7 +3908,7 @@
         p.ammo -= KILL_COST * s; p.cool = .35; p.flash = .12;
         const g = LF.gunPos(p);
         for (const sp of spread(p)) W.bullets.push({ id: gunShot(W), x: g.x, y: g.y, vx: p.face * BULLET * 1.25, vy: sp * 70, life: 1.1, s, kill: true });
-        p.vx -= p.face * 60;
+        // (no recoil)
         W.emit('rocket');
       } else {
         p.cool = .3; W.emit('empty');
@@ -3940,7 +3939,7 @@
         else if (kind === 'nuke') W.bullets.push({ id: gunShot(W), kind, x: p.x + p.w / 2, y: p.y + p.h - 8, vx: 0, vy: 0, life: FUSE, s });
         else W.bullets.push({ id: gunShot(W, 3), kind, x: g.x, y: g.y - 4, vx: p.face * (270 + sp * 70) + p.vx * .3, vy: -420 - sp * 50, life: 2.2, bounces: 0, s });
       }
-      if (kind !== 'dyn' && kind !== 'nuke') p.vx -= p.face * 70;
+      // (no recoil)
       W.emit(kind === 'rocket' ? 'rocket' : 'lob');
     }
 
