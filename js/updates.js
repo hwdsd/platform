@@ -7,6 +7,7 @@
   const LF = window.LF;
   LF.UPDATES = [
     { date: '2026-12-06', title: 'Storm Parkour', items: [
+      'With a shotgun (the Shotgun, Sawed-off or Auto Shotgun) the laser is three times as thick, both to look at and to hit with.',
       'Shotguns (the Shotgun, Sawed-off and Auto Shotgun) throw their special shots four at a time, fanned out, for the rounds of one: the kill shot, explosive round, grenade and dynamite (not the laser or the nuke).',
       'R (and Shift+R) now reload, like T: no more dying by accident. Give up and Start over are in the pause menu (Esc).',
       'Auto-reload: the gun reloads by itself (1 ammo) only when the magazine is empty, exactly 0 rounds: when it runs dry, or when you fire (a special shot too) on empty. With rounds left it never reloads on its own; T reloads any time.',

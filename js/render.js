@@ -1925,9 +1925,9 @@
       if (W.laser && !opts.edit) {
         const L = W.laser, k = .75 + .25 * Math.sin(clock * 40);
         ctx.save(); ctx.lineCap = 'round';
-        ctx.strokeStyle = `rgba(255,80,90,${.35 * k})`; ctx.lineWidth = 9 * L.s; ctx.beginPath(); ctx.moveTo(L.x0, L.y); ctx.lineTo(L.x1, L.y); ctx.stroke();
-        ctx.strokeStyle = `rgba(255,170,170,${.9 * k})`; ctx.lineWidth = 3 * L.s; ctx.beginPath(); ctx.moveTo(L.x0, L.y); ctx.lineTo(L.x1, L.y); ctx.stroke();
-        ctx.fillStyle = 'rgba(255,240,220,.9)'; ctx.beginPath(); ctx.arc(L.x1, L.y, 4 * L.s * k, 0, TAU); ctx.fill();
+        ctx.strokeStyle = `rgba(255,80,90,${.35 * k})`; ctx.lineWidth = 9 * L.s * (L.th || 1); ctx.beginPath(); ctx.moveTo(L.x0, L.y); ctx.lineTo(L.x1, L.y); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,170,170,${.9 * k})`; ctx.lineWidth = 3 * L.s * (L.th || 1); ctx.beginPath(); ctx.moveTo(L.x0, L.y); ctx.lineTo(L.x1, L.y); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,240,220,.9)'; ctx.beginPath(); ctx.arc(L.x1, L.y, 4 * L.s * (L.th || 1) * k, 0, TAU); ctx.fill();
         ctx.restore();
       }
       if (!W.player.dead && W.player.flash > 0) {

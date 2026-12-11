@@ -3845,7 +3845,7 @@
     // The laser: a beam from the gun straight ahead to the first wall, through every enemy on
     // the way, as long as you hold C (and can pay for it).
     if (input.laserPressed && !p.laserOn) {
-      if (rounds(p) >= LASER_COST * s && !W.def.noAmmo) { p.mag -= LASER_COST * s; p.laserOn = { t: 0, paid: 1, tick: 0, s }; W.emit('laser'); }
+      if (rounds(p) >= LASER_COST * s && !W.def.noAmmo) { p.mag -= LASER_COST * s; p.laserOn = { t: 0, paid: 1, tick: 0, s, th: (LF.gunStats(p.gun, p.gunTier).special > 1 ? 3 : 1) }; W.emit('laser'); }
       else { startReload(W, p, true); W.emit('empty'); W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: `${s > 1 ? 'big ' : ''}laser needs ${LASER_COST * s} rounds`, life: 1, c: '#D9D0F0' }); }
     }
     input.laserPressed = false;
@@ -3864,11 +3864,11 @@
         if (isSolid(c) || c === 'l') { door = W.shotDoorAt[row * W.w + tx]; x = dir > 0 ? tx * TS : (tx + 1) * TS; break; }
         x += dir * 8;
       }
-      W.laser = { x0: g.x, x1: x, y: g.y, s: L.s };
+      W.laser = { x0: g.x, x1: x, y: g.y, s: L.s, th: L.th || 1 };
       p.flash = .05;
       // (Every frame, everything the beam's touching, as thick as it looks: each enemy at most
       // LASER_TICKS times a second, the door too.)
-      const lo = Math.min(g.x, x), hi = Math.max(g.x, x), half = 6 * L.s, now = W.time;
+      const lo = Math.min(g.x, x), hi = Math.max(g.x, x), half = 6 * L.s * (L.th || 1), now = W.time;
       for (const e of W.enemies) {
         if (!e.alive || e.phased || e.x + e.w <= lo || e.x >= hi || e.y >= g.y + half || e.y + e.h <= g.y - half || (e.laserAt || -1) > now) continue;
         e.laserAt = now + 1 / LASER_TICKS; shootEnemy(W, e, dir, gunShot(W), 'zap', L.s);
