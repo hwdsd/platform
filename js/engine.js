@@ -64,12 +64,12 @@
     dual: { name: 'Dual Pistols', mag: 40, cool: .11, pellets: 2, fan: .35, jitter: 0.4, speed: 1, life: 1.1, reload: 1.2, price: 110, up: [110, 220], note: 'two pistols, two rounds a shot' },
     assault: { name: 'Assault Rifle', mag: 30, cool: .1, pellets: 1, fan: 0, jitter: 0.5, speed: 1.2, life: 1.1, reload: 1.3, price: 160, up: [160, 320], note: 'accurate, quick, hard-flying' },
     machinegun: { name: 'Machine Gun', mag: 60, cool: .06, pellets: 1, fan: 0, jitter: 1.6, speed: 1.1, life: 1.1, reload: 1.7, price: 220, up: [220, 440], note: 'sixty rounds, hold to hose' },
-    autoshotgun: { name: 'Auto Shotgun', mag: 24, cool: .3, pellets: 5, fan: 1.8, jitter: 0.6, speed: .95, life: .4, reload: 1.8, price: 260, up: [260, 520], note: 'a shotgun that keeps firing' },
+    autoshotgun: { name: 'Auto Shotgun', special: 4, mag: 24, cool: .3, pellets: 5, fan: 1.8, jitter: 0.6, speed: .95, life: .4, reload: 1.8, price: 260, up: [260, 520], note: 'a shotgun that keeps firing' },
     minigun: { name: 'Minigun', mag: 150, cool: .035, pellets: 1, fan: 0, jitter: 2.6, speed: 1.1, life: 1.1, reload: 2.6, price: 400, up: [400, 800], note: 'a wall of rounds' },
     op: { name: 'The OP', mag: 300, cool: .025, pellets: 10, fan: 3, jitter: 0, speed: 1.6, life: 1.1, reload: .4, dmg: 3, rangeMult: 1.5, price: 10000, up: [20000, 30000], note: 'better than every other gun at its top tier, at every tier: 300 rounds, ten pellets a shot at 40 shots a second, triple damage, longest range, quickest reload' },
     burst: { name: 'Burst Rifle', auto: false, mag: 24, cool: .42, pellets: 1, fan: 0, jitter: 0.3, speed: 1.2, life: 1.1, reload: 1.1, burst: 3, price: 100, up: [120, 240], note: 'three rounds a pull' },
-    shotgun: { name: 'Shotgun', auto: false, mag: 20, cool: .7, pellets: 5, fan: 1.6, jitter: 0.5, speed: .95, life: .38, reload: 1.4, price: 120, up: [150, 300], note: 'five pellets, short range' },
-    sawedoff: { name: 'Sawed-off', auto: false, mag: 20, cool: .45, pellets: 8, fan: 2.8, jitter: 0.8, speed: .9, life: .26, reload: 1, price: 90, up: [110, 220], note: 'two barrels, a wide close blast' },
+    shotgun: { name: 'Shotgun', special: 4, auto: false, mag: 20, cool: .7, pellets: 5, fan: 1.6, jitter: 0.5, speed: .95, life: .38, reload: 1.4, price: 120, up: [150, 300], note: 'five pellets, short range' },
+    sawedoff: { name: 'Sawed-off', special: 4, auto: false, mag: 20, cool: .45, pellets: 8, fan: 2.8, jitter: 0.8, speed: .9, life: .26, reload: 1, price: 90, up: [110, 220], note: 'two barrels, a wide close blast' },
   };
   // Every gun has three tiers: buy the next (`up`: the ammo for tier 2, then tier 3) and it gets
   // stronger: bigger magazine (x1.25, x1.5), faster fire (x1.15, x1.3), faster reload (x.85, x.7) and
@@ -1574,6 +1574,15 @@
   }
 
   // How many shots each press fires, fanned out (-1 … 1): one, or a kiwi's two, or three ripe.
+  // A shotgun's special shots (all but the laser and the nuke) go out four at a time, fanned, for the
+  // cost of one (gun.special: how many); a kiwi's multishot multiplies that again.
+  const specialSpread = (p, gun) => {
+    const n = gun.special || 1, base = spread(p);
+    if (n <= 1) return base;
+    const out = [];
+    for (const sp of base) for (let k = 0; k < n; k++) out.push(sp + (k - (n - 1) / 2) * 1.1);
+    return out;
+  };
   const spread = p => (p.multi > 3 ? [-1, -.5, 0, .5, 1] : p.multi > 2 ? [-1, -1 / 3, 1 / 3, 1] : p.multi > 1 ? [-1, 0, 1] : p.multi ? [-.5, .5] : [0]);
   function stepBullets(W, dt) {
     for (const b of W.bullets) {
@@ -3916,7 +3925,7 @@
       if (rounds(p) >= KILL_COST * s) {
         p.mag -= KILL_COST * s; p.cool = .35; p.flash = .12;
         const g = LF.gunPos(p);
-        for (const sp of spread(p)) W.bullets.push({ id: gunShot(W), x: g.x, y: g.y, vx: p.face * BULLET * 1.25, vy: sp * 70, life: 1.1, s, kill: true });
+        for (const sp of specialSpread(p, gun)) W.bullets.push({ id: gunShot(W), x: g.x, y: g.y, vx: p.face * BULLET * 1.25, vy: sp * 70, life: 1.1, s, kill: true });
         // (no recoil)
         W.emit('rocket');
       } else {
@@ -3943,7 +3952,7 @@
       p.mag -= cost; p.cool = .4; p.flash = .1;
       const g = LF.gunPos(p);
       // (A kiwi's Multishot: two or three of it, fanned out; not a nuke.)
-      for (const sp of kind === 'nuke' ? [0] : spread(p)) {
+      for (const sp of kind === 'nuke' ? [0] : specialSpread(p, gun)) {
         if (kind === 'rocket') W.bullets.push({ id: gunShot(W), kind, x: g.x, y: g.y, vx: p.face * 430, vy: sp * 60, life: 1.6, s });
         else if (kind === 'dyn') W.bullets.push({ id: gunShot(W), kind, x: g.x, y: g.y - 4, vx: p.face * (240 + sp * 60) + p.vx * .3, vy: -380 - sp * 40, life: FUSE, s });
         else if (kind === 'nuke') W.bullets.push({ id: gunShot(W), kind, x: p.x + p.w / 2, y: p.y + p.h - 8, vx: 0, vy: 0, life: FUSE, s });
