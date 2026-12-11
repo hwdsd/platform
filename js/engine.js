@@ -58,29 +58,29 @@
   // spread; speed: of the bullet (times usual); life: how far it flies (seconds); burst: a burst of
   // that many rounds a pull; price: ammo.
   const GUNS = LF.GUNS = {
-    pistol: { name: 'Pistol', mag: 20, cool: .16, pellets: 1, fan: 0, speed: 1, life: 1.1, reload: .8, price: 0, up: [30, 90], note: 'steady and free' },
-    revolver: { name: 'Revolver', mag: 20, cool: .38, pellets: 1, fan: 0, speed: 1.5, life: 1.2, reload: 1.1, price: 40, up: [60, 150], note: 'six fast, hard-flying rounds' },
+    pistol: { name: 'Pistol', mag: 20, cool: .16, pellets: 1, fan: 0, jitter: 0.4, speed: 1, life: 1.1, reload: .8, price: 0, up: [30, 90], note: 'steady and free' },
+    revolver: { name: 'Revolver', mag: 20, cool: .38, pellets: 1, fan: 0, jitter: 0.2, speed: 1.5, life: 1.2, reload: 1.1, price: 40, up: [60, 150], note: 'six fast, hard-flying rounds' },
     smg: { name: 'SMG', mag: 30, cool: .075, pellets: 1, fan: 0, jitter: 1.2, speed: 1.05, life: 1, reload: 1.2, price: 80, up: [100, 200], note: 'thirty rounds, hold to spray' },
-    dual: { name: 'Dual Pistols', mag: 40, cool: .11, pellets: 2, fan: .35, speed: 1, life: 1.1, reload: 1.2, price: 110, up: [110, 220], note: 'two pistols, two rounds a shot' },
-    assault: { name: 'Assault Rifle', mag: 30, cool: .1, pellets: 1, fan: 0, jitter: .5, speed: 1.2, life: 1.1, reload: 1.3, price: 160, up: [160, 320], note: 'accurate, quick, hard-flying' },
+    dual: { name: 'Dual Pistols', mag: 40, cool: .11, pellets: 2, fan: .35, jitter: 0.4, speed: 1, life: 1.1, reload: 1.2, price: 110, up: [110, 220], note: 'two pistols, two rounds a shot' },
+    assault: { name: 'Assault Rifle', mag: 30, cool: .1, pellets: 1, fan: 0, jitter: 0.5, speed: 1.2, life: 1.1, reload: 1.3, price: 160, up: [160, 320], note: 'accurate, quick, hard-flying' },
     machinegun: { name: 'Machine Gun', mag: 60, cool: .06, pellets: 1, fan: 0, jitter: 1.6, speed: 1.1, life: 1.1, reload: 1.7, price: 220, up: [220, 440], note: 'sixty rounds, hold to hose' },
-    autoshotgun: { name: 'Auto Shotgun', mag: 24, cool: .3, pellets: 5, fan: 1.8, speed: .95, life: .4, reload: 1.8, price: 260, up: [260, 520], note: 'a shotgun that keeps firing' },
+    autoshotgun: { name: 'Auto Shotgun', mag: 24, cool: .3, pellets: 5, fan: 1.8, jitter: 0.6, speed: .95, life: .4, reload: 1.8, price: 260, up: [260, 520], note: 'a shotgun that keeps firing' },
     minigun: { name: 'Minigun', mag: 150, cool: .035, pellets: 1, fan: 0, jitter: 2.6, speed: 1.1, life: 1.1, reload: 2.6, price: 400, up: [400, 800], note: 'a wall of rounds' },
     op: { name: 'The OP', mag: 300, cool: .025, pellets: 10, fan: 3, jitter: 0, speed: 1.6, life: 1.1, reload: .4, dmg: 3, rangeMult: 1.5, price: 10000, up: [20000, 30000], note: 'better than every other gun at its top tier, at every tier: 300 rounds, ten pellets a shot at 40 shots a second, triple damage, longest range, quickest reload' },
-    burst: { name: 'Burst Rifle', mag: 24, cool: .42, pellets: 1, fan: 0, speed: 1.2, life: 1.1, reload: 1.1, burst: 3, price: 100, up: [120, 240], note: 'three rounds a pull' },
-    shotgun: { name: 'Shotgun', mag: 20, cool: .7, pellets: 5, fan: 1.6, speed: .95, life: .38, reload: 1.4, price: 120, up: [150, 300], note: 'five pellets, short range' },
-    sawedoff: { name: 'Sawed-off', mag: 20, cool: .45, pellets: 8, fan: 2.8, speed: .9, life: .26, reload: 1, price: 90, up: [110, 220], note: 'two barrels, a wide close blast' },
+    burst: { name: 'Burst Rifle', mag: 24, cool: .42, pellets: 1, fan: 0, jitter: 0.3, speed: 1.2, life: 1.1, reload: 1.1, burst: 3, price: 100, up: [120, 240], note: 'three rounds a pull' },
+    shotgun: { name: 'Shotgun', mag: 20, cool: .7, pellets: 5, fan: 1.6, jitter: 0.5, speed: .95, life: .38, reload: 1.4, price: 120, up: [150, 300], note: 'five pellets, short range' },
+    sawedoff: { name: 'Sawed-off', mag: 20, cool: .45, pellets: 8, fan: 2.8, jitter: 0.8, speed: .9, life: .26, reload: 1, price: 90, up: [110, 220], note: 'two barrels, a wide close blast' },
   };
   // Every gun has three tiers: buy the next (`up`: the ammo for tier 2, then tier 3) and it gets
   // stronger: bigger magazine (x1.25, x1.5), faster fire (x1.15, x1.3), faster reload (x.85, x.7) and
-  // harder hits (x1.5, x2 damage) and a longer range (x1.15, x1.3).
+  // harder hits (x1.5, x2 damage), a longer range (x1.15, x1.3) and truer aim (its random scatter x.8, x.6). Consistency is 100 minus 25 per unit of scatter; the OP has none: always 100%.
   const GUN_RANGE = 620 * 1.1;
   LF.gunStats = (id, tier = 1) => {
     const g = GUNS[id] || GUNS.pistol, t = Math.max(1, Math.min(3, tier | 0 || 1)) - 1;
     // (Every gun's shots fly the same distance, GUN_RANGE pixels (the pistol's: 1.1 seconds at the usual
     // speed); only a tier upgrade makes them fly further (x1.15, x1.3). Faster bullets just get there sooner.)
     const range = GUN_RANGE * (g.rangeMult || 1) * [1, 1.15, 1.3][t];
-    return { ...g, tier: t + 1, mag: Math.round(g.mag * [1, 1.25, 1.5][t]), cool: g.cool / [1, 1.15, 1.3][t], reload: g.reload * [1, .85, .7][t], dmg: (g.dmg || 1) * [1, 1.5, 2][t], range, life: range / (BULLET * g.speed) };
+    return { ...g, tier: t + 1, mag: Math.round(g.mag * [1, 1.25, 1.5][t]), cool: g.cool / [1, 1.15, 1.3][t], reload: g.reload * [1, .85, .7][t], dmg: (g.dmg || 1) * [1, 1.5, 2][t], range, life: range / (BULLET * g.speed), jitter: g.jitter * [1, .8, .6][t], consistency: Math.round(100 - g.jitter * [1, .8, .6][t] * 25) };
   };
   const BLINK = LF.BLINK = 2, CONVEY = 110, BULLET = 620, AMMO = { q: 3, Q: 10, $: 25 };
   const TAU = Math.PI * 2;
@@ -3868,12 +3868,14 @@
     const fireGun = () => {
       p.mag -= s; p.flash = .08;
       const g = LF.gunPos(p);
-      for (const sp of spread(p)) {
-        const id = gunShot(W);   // (one id for the whole blast of pellets)
-        for (let k = 0; k < gun.pellets; k++) {
-          const f = gun.pellets > 1 ? (k / (gun.pellets - 1) * 2 - 1) * gun.fan : gun.jitter ? (Math.random() - .5) * gun.jitter : 0;
-          W.bullets.push({ id, x: g.x, y: g.y, vx: p.face * BULLET * gun.speed, vy: sp * 70 + f * 100, life: gun.life, s, dmg: gun.dmg });
-        }
+      // Multishot (the kiwi) multiplies the bullets: a shotgun's pellets times two, three, four or
+      // five make a wall. (Each multiple is a shot of its own for the hit count, a boss's gun hits included.)
+      const count = spread(p).length, N = gun.pellets * count, ids = Array.from({ length: count }, () => gunShot(W));
+      const wide = 1 + (count - 1) * .25;
+      for (let k = 0; k < N; k++) {
+        const f = (N > 1 ? (k / (N - 1) * 2 - 1) * gun.fan * wide : 0) + (Math.random() - .5) * gun.jitter;
+        const dy = N > 1 ? Math.max(-24, Math.min(24, (k - (N - 1) / 2) * 3)) : 0;
+        W.bullets.push({ id: ids[k % count], x: g.x, y: g.y + dy, vx: p.face * BULLET * gun.speed, vy: f * 100, life: gun.life, s, dmg: gun.dmg });
       }
       p.vx -= p.face * 40 * (gun.pellets > 1 ? 2 : 1);
       W.emit('shoot');

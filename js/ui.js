@@ -1253,8 +1253,8 @@
     <div class="bank-btns">${Object.entries(LF.GUNS).map(([id, g]) => {
       const own = practice || gunsOwned.includes(id), on = curGun() === id, t = tierOf(id), st = LF.gunStats(id, t), nxt = !practice && own && t < 3 ? g.up[t - 1] : 0;
       const label = on ? 'Equipped' : own ? 'Equip' : `Buy · ${g.price} ammo`;
-      const info = `${g.note} · tier ${t}: ${st.mag} rounds, ${rateOf(st)} shots a second, reload ${st.reload.toFixed(2)}s, ${st.dmg}x damage, range ${(st.range / 32).toFixed(1)} blocks`;
-      return `<button class="mini${on ? ' on' : ''}" data-gun="${id}" ${on || (!own && (hardcore || ammoHave() < g.price)) ? 'disabled' : ''} title="${esc(info)}">${esc(g.name)} ${'★'.repeat(t)}${'☆'.repeat(3 - t)} · ${st.mag}${g.pellets > 1 ? ' · ' + g.pellets + ' pellets' : ''}${g.burst ? ' · burst' : ''} · ${rateOf(st)} shots/s · ${label}</button>${nxt ? `<button class="mini" data-gunup="${id}" ${hardcore || ammoHave() < nxt ? 'disabled' : ''}>▲ tier ${t + 1} · ${nxt} ammo</button>` : ''}`;
+      const info = `${g.note} · tier ${t}: ${st.mag} rounds, ${rateOf(st)} shots a second, reload ${st.reload.toFixed(2)}s, ${st.dmg}x damage, ${st.consistency}% consistent, range ${(st.range / 32).toFixed(1)} blocks`;
+      return `<button class="mini${on ? ' on' : ''}" data-gun="${id}" ${on || (!own && (hardcore || ammoHave() < g.price)) ? 'disabled' : ''} title="${esc(info)}">${esc(g.name)} ${'★'.repeat(t)}${'☆'.repeat(3 - t)} · ${st.mag}${g.pellets > 1 ? ' · ' + g.pellets + ' pellets' : ''}${g.burst ? ' · burst' : ''} · ${rateOf(st)} shots/s · ${st.consistency}% true · ${label}</button>${nxt ? `<button class="mini" data-gunup="${id}" ${hardcore || ammoHave() < nxt ? 'disabled' : ''}>▲ tier ${t + 1} · ${nxt} ammo</button>` : ''}`;
     }).join('')}</div></div>`;
   function gunUp(id) {
     const g = LF.GUNS[id], t = tierOf(id);
