@@ -85,6 +85,16 @@
   // Rounds you can fire right now: the gun's magazine (nothing while it's reloading). The special shots (kill shot, rocket,
   // grenade, dynamite, nuke, laser) take rounds from it, like a plain shot; reloading costs 1 ammo.
   const rounds = p => (p.reloadT > 0 ? 0 : p.mag ?? 0);
+  // Reloading: 1 ammo, a moment, and the magazine's full. It starts by itself when the magazine runs
+  // dry, or when a special shot needs more rounds than are left (auto-reload).
+  function startReload(W, p, quiet) {
+    const gun = LF.gunStats(p.gun, p.gunTier);
+    if (W.def.noAmmo || p.reloadT > 0 || p.mag >= gun.mag) return false;
+    if (p.ammo < 1) { if (!quiet) W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'no ammo to reload', life: 1, c: '#D9D0F0' }); return false; }
+    p.ammo -= 1; p.reloadT = gun.reload; p.burstLeft = 0; W.emit('ammo');
+    W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'reloading…', life: gun.reload, c: '#FFE2A8' });
+    return true;
+  }
   const BLINK = LF.BLINK = 2, CONVEY = 110, BULLET = 620, AMMO = { q: 3, Q: 10, $: 25 };
   const TAU = Math.PI * 2;
 
@@ -3826,14 +3836,14 @@
     // the way, as long as you hold C (and can pay for it).
     if (input.laserPressed && !p.laserOn) {
       if (rounds(p) >= LASER_COST * s && !W.def.noAmmo) { p.mag -= LASER_COST * s; p.laserOn = { t: 0, paid: 1, tick: 0, s }; W.emit('laser'); }
-      else { W.emit('empty'); W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: `${s > 1 ? 'big ' : ''}laser needs ${LASER_COST * s} rounds`, life: 1, c: '#D9D0F0' }); }
+      else { startReload(W, p, true); W.emit('empty'); W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: `${s > 1 ? 'big ' : ''}laser needs ${LASER_COST * s} rounds`, life: 1, c: '#D9D0F0' }); }
     }
     input.laserPressed = false;
     if (p.laserOn) {
       const L = p.laserOn;
       L.t += dt;
       if (!input.laser || p.dead || p.inCannon) p.laserOn = null;
-      else if (L.t >= L.paid) { if (rounds(p) >= LASER_COST * L.s) { p.mag -= LASER_COST * L.s; L.paid += 1; } else { p.laserOn = null; W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'out of rounds', life: .8, c: '#D9D0F0' }); } }
+      else if (L.t >= L.paid) { if (rounds(p) >= LASER_COST * L.s) { p.mag -= LASER_COST * L.s; L.paid += 1; } else { p.laserOn = null; startReload(W, p, true); W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'out of rounds', life: .8, c: '#D9D0F0' }); } }
     }
     W.laser = null;
     if (p.laserOn) {
@@ -3860,13 +3870,7 @@
     const gun = LF.gunStats(p.gun, p.gunTier);
     if (p.mag == null) p.mag = gun.mag;
     if (p.reloadT > 0) { p.reloadT -= dt; if (p.reloadT <= 0) { p.reloadT = 0; p.mag = gun.mag; W.emit('ammotick'); W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'loaded', life: .6, c: '#9FF07A' }); } }
-    const reload = quiet => {
-      if (W.def.noAmmo || p.reloadT > 0 || p.mag >= gun.mag) return false;
-      if (p.ammo < 1) { if (!quiet) W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'no ammo to reload', life: 1, c: '#D9D0F0' }); return false; }
-      p.ammo -= 1; p.reloadT = gun.reload; p.burstLeft = 0; W.emit('ammo');
-      W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'reloading…', life: gun.reload, c: '#FFE2A8' });
-      return true;
-    };
+    const reload = quiet => startReload(W, p, quiet);
     if (input.reloadPressed) { input.reloadPressed = false; reload(false); }
     const fireGun = () => {
       p.mag -= s; p.flash = .08;
@@ -3884,7 +3888,7 @@
     };
     if (p.burstLeft > 0) {
       p.burstT -= dt;
-      if (p.burstT <= 0) { if (p.mag >= s && !(p.reloadT > 0) && !p.dead) { fireGun(); p.burstLeft--; p.burstT = .07; } else p.burstLeft = 0; }
+      if (p.burstT <= 0) { if (p.mag >= s && !(p.reloadT > 0) && !p.dead) { fireGun(); p.burstLeft--; p.burstT = .07; if (p.burstLeft <= 0 && p.mag <= 0) reload(true); } else p.burstLeft = 0; }
     }
     // (A gun with auto: false is semi-automatic: one shot a press, holding the button doesn't keep firing.)
     if ((input.firePressed || (input.fire && gun.auto !== false)) && p.cool <= 0 && !(p.burstLeft > 0)) {
@@ -3897,6 +3901,7 @@
       } else if (p.mag >= s) {
         fireGun(); p.cool = gun.cool;
         if (gun.burst) { p.burstLeft = gun.burst - 1; p.burstT = .07; }
+        else if (p.mag <= 0) reload(true);   // (auto-reload: the magazine's dry)
       } else if (p.mag > 0 && s > 1) {
         if (tapped) { p.cool = .3; W.emit('empty'); W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: `big shot needs ${s} rounds`, life: 1, c: '#D9D0F0' }); }
       } else if (!reload(true) && tapped) {
@@ -3914,7 +3919,7 @@
         // (no recoil)
         W.emit('rocket');
       } else {
-        p.cool = .3; W.emit('empty');
+        reload(true); p.cool = .3; W.emit('empty');
         W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: W.def.noAmmo ? 'no guns in a tower: stomp!' : `${s > 1 ? 'big ' : ''}kill shot needs ${KILL_COST * s} rounds`, life: 1, c: '#D9D0F0' });
       }
     }
@@ -3927,6 +3932,7 @@
       input[kind + 'Pressed'] = false;
       const spec = SPECIAL[kind], cost = spec.cost * s;
       if (rounds(p) < cost) {
+        reload(true);
         if (tapped) {
           p.cool = .3; W.emit('empty');
           W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: `${s > 1 ? 'big ' : ''}${spec.name} needs ${cost} rounds`, life: 1, c: '#D9D0F0' });
