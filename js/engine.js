@@ -56,10 +56,10 @@
   // enemy takes at most one pellet of it, and a boss one gun hit).
   // mag: rounds; cool: seconds between shots; pellets and fan: how many to a shot and how wide they
   // spread; speed: of the bullet (times usual); life: how far it flies (seconds); burst: a burst of
-  // that many rounds a pull; price: ammo.
+  // that many rounds a pull; auto: false for a semi-automatic gun (one shot a press); price: ammo.
   const GUNS = LF.GUNS = {
     pistol: { name: 'Pistol', mag: 20, cool: .16, pellets: 1, fan: 0, jitter: 0.4, speed: 1, life: 1.1, reload: .8, price: 0, up: [30, 90], note: 'steady and free' },
-    revolver: { name: 'Revolver', mag: 20, cool: .38, pellets: 1, fan: 0, jitter: 0.2, speed: 1.5, life: 1.2, reload: 1.1, price: 40, up: [60, 150], note: 'six fast, hard-flying rounds' },
+    revolver: { name: 'Revolver', auto: false, mag: 20, cool: .38, pellets: 1, fan: 0, jitter: 0.2, speed: 1.5, life: 1.2, reload: 1.1, price: 40, up: [60, 150], note: 'six fast, hard-flying rounds' },
     smg: { name: 'SMG', mag: 30, cool: .075, pellets: 1, fan: 0, jitter: 1.2, speed: 1.05, life: 1, reload: 1.2, price: 80, up: [100, 200], note: 'thirty rounds, hold to spray' },
     dual: { name: 'Dual Pistols', mag: 40, cool: .11, pellets: 2, fan: .35, jitter: 0.4, speed: 1, life: 1.1, reload: 1.2, price: 110, up: [110, 220], note: 'two pistols, two rounds a shot' },
     assault: { name: 'Assault Rifle', mag: 30, cool: .1, pellets: 1, fan: 0, jitter: 0.5, speed: 1.2, life: 1.1, reload: 1.3, price: 160, up: [160, 320], note: 'accurate, quick, hard-flying' },
@@ -67,9 +67,9 @@
     autoshotgun: { name: 'Auto Shotgun', mag: 24, cool: .3, pellets: 5, fan: 1.8, jitter: 0.6, speed: .95, life: .4, reload: 1.8, price: 260, up: [260, 520], note: 'a shotgun that keeps firing' },
     minigun: { name: 'Minigun', mag: 150, cool: .035, pellets: 1, fan: 0, jitter: 2.6, speed: 1.1, life: 1.1, reload: 2.6, price: 400, up: [400, 800], note: 'a wall of rounds' },
     op: { name: 'The OP', mag: 300, cool: .025, pellets: 10, fan: 3, jitter: 0, speed: 1.6, life: 1.1, reload: .4, dmg: 3, rangeMult: 1.5, price: 10000, up: [20000, 30000], note: 'better than every other gun at its top tier, at every tier: 300 rounds, ten pellets a shot at 40 shots a second, triple damage, longest range, quickest reload' },
-    burst: { name: 'Burst Rifle', mag: 24, cool: .42, pellets: 1, fan: 0, jitter: 0.3, speed: 1.2, life: 1.1, reload: 1.1, burst: 3, price: 100, up: [120, 240], note: 'three rounds a pull' },
-    shotgun: { name: 'Shotgun', mag: 20, cool: .7, pellets: 5, fan: 1.6, jitter: 0.5, speed: .95, life: .38, reload: 1.4, price: 120, up: [150, 300], note: 'five pellets, short range' },
-    sawedoff: { name: 'Sawed-off', mag: 20, cool: .45, pellets: 8, fan: 2.8, jitter: 0.8, speed: .9, life: .26, reload: 1, price: 90, up: [110, 220], note: 'two barrels, a wide close blast' },
+    burst: { name: 'Burst Rifle', auto: false, mag: 24, cool: .42, pellets: 1, fan: 0, jitter: 0.3, speed: 1.2, life: 1.1, reload: 1.1, burst: 3, price: 100, up: [120, 240], note: 'three rounds a pull' },
+    shotgun: { name: 'Shotgun', auto: false, mag: 20, cool: .7, pellets: 5, fan: 1.6, jitter: 0.5, speed: .95, life: .38, reload: 1.4, price: 120, up: [150, 300], note: 'five pellets, short range' },
+    sawedoff: { name: 'Sawed-off', auto: false, mag: 20, cool: .45, pellets: 8, fan: 2.8, jitter: 0.8, speed: .9, life: .26, reload: 1, price: 90, up: [110, 220], note: 'two barrels, a wide close blast' },
   };
   // Every gun has three tiers: buy the next (`up`: the ammo for tier 2, then tier 3) and it gets
   // stronger: bigger magazine (x1.25, x1.5), faster fire (x1.15, x1.3), faster reload (x.85, x.7) and
@@ -3884,7 +3884,8 @@
       p.burstT -= dt;
       if (p.burstT <= 0) { if (p.mag >= s && !(p.reloadT > 0) && !p.dead) { fireGun(); p.burstLeft--; p.burstT = .07; } else p.burstLeft = 0; }
     }
-    if ((input.firePressed || input.fire) && p.cool <= 0 && !(p.burstLeft > 0)) {
+    // (A gun with auto: false is semi-automatic: one shot a press, holding the button doesn't keep firing.)
+    if ((input.firePressed || (input.fire && gun.auto !== false)) && p.cool <= 0 && !(p.burstLeft > 0)) {
       const tapped = input.firePressed;
       input.firePressed = false;
       if (W.def.noAmmo) {
