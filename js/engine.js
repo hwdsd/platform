@@ -85,11 +85,12 @@
   // Rounds you can fire right now: the gun's magazine (nothing while it's reloading). The special shots (kill shot, rocket,
   // grenade, dynamite, nuke, laser) take rounds from it, like a plain shot; reloading costs 1 ammo.
   const rounds = p => (p.reloadT > 0 ? 0 : p.mag ?? 0);
-  // Reloading: 1 ammo, a moment, and the magazine's full. It starts by itself when the magazine runs
-  // dry, or when a special shot needs more rounds than are left (auto-reload).
+  // Reloading: 1 ammo, a moment, and the magazine's full. It starts by itself only when the magazine
+  // is empty (exactly 0 rounds): when it runs dry, or when you fire (a special too) on empty. T reloads any time.
   function startReload(W, p, quiet) {
     const gun = LF.gunStats(p.gun, p.gunTier);
     if (W.def.noAmmo || p.reloadT > 0 || p.mag >= gun.mag) return false;
+    if (quiet && p.mag > 0) return false;   // (it only reloads itself when the magazine is empty, exactly 0; T reloads any time)
     if (p.ammo < 1) { if (!quiet) W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'no ammo to reload', life: 1, c: '#D9D0F0' }); return false; }
     p.ammo -= 1; p.reloadT = gun.reload; p.burstLeft = 0; W.emit('ammo');
     W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'reloading…', life: gun.reload, c: '#FFE2A8' });

@@ -7,7 +7,7 @@
   const LF = window.LF;
   LF.UPDATES = [
     { date: '2026-12-06', title: 'Storm Parkour', items: [
-      'Auto-reload: the gun reloads by itself (1 ammo) when the magazine runs dry, or when a special shot (kill shot, explosive, grenade, dynamite, nuke, laser) needs more rounds than are left.',
+      'Auto-reload: the gun reloads by itself (1 ammo) only when the magazine is empty, exactly 0 rounds: when it runs dry, or when you fire (a special shot too) on empty. With rounds left it never reloads on its own; T reloads any time.',
       'Every special shot takes rounds from your gun’s magazine, not your ammo: the kill shot (3), explosive round (2), grenade (3), dynamite (4), nuke (10) and the laser (3 a press and 3 a second), double for a big shot. Reloading (T) costs 1 ammo as ever.',
       'No recoil: firing a gun, the kill shot or an explosive no longer pushes you back.',
       'Some guns aren’t automatic: the Revolver, Shotgun, Sawed-off and Burst Rifle fire once a press (a burst, for the Burst Rifle); hold the button and nothing more happens. The rest keep firing while you hold it.',
