@@ -1391,7 +1391,7 @@
         <li>Towers: climb, then the battlements, then the boss; beating the boss ends the level</li>
         <li>Coins: three in every level (★ in the HUD and on the map); they're yours once you finish the level. Beat the Last Dark and Night's End's cannon opens the Star Road, a world of nine very hard levels, one for each world: each opens once you hold every coin in its world</li>
         <li>Practice mode (on the map): every level open, lava's like water (swim through it, it doesn't hurt), and nothing counts: no progress, awards or secret exits, your carried powers and ammo aren't used or changed, Fruit Groves give nothing to keep (and aren't used up), and items can't be used · <kbd>Z</kbd> set a checkpoint · <kbd>X</kbd> remove the latest · <kbd>C</kbd> explosive round</li>
-        <li>Dying loses all your ammo (and your fruit powers) · <kbd>R</kbd> give up: you die (back to the map; lit lanterns are kept) · <kbd>Shift</kbd>+<kbd>R</kbd> restart the whole level from the start, lanterns out (also a death: powers and ammo gone) · <kbd>Esc</kbd> pause · <kbd>M</kbd> sound ${muted ? 'off' : 'on'} · <kbd>N</kbd> music ${store.get('music', true) ? 'on' : 'off'}</li>
+        <li>Dying loses all your ammo (and your fruit powers) · <kbd>R</kbd> or <kbd>T</kbd> reload · give up (you die, back to the map; lit lanterns are kept) and start over (the whole level from the start, lanterns out; also a death: powers and ammo gone) · <kbd>Esc</kbd> pause · <kbd>M</kbd> sound ${muted ? 'off' : 'on'} · <kbd>N</kbd> music ${store.get('music', true) ? 'on' : 'off'}</li>
       </ul>
       ${hardcore ? '<p class="lede hc-note">Hardcore is on: no lanterns, no ammo, no fruit, no invincibility after respawning. The door is already open, but there are no checkpoints: every fall sends you back to the start, in the dark. Water turns to lava.</p>' : ''}
       <div class="menu"><button class="go" data-act="menu">Back to the map</button></div>`);
@@ -1511,7 +1511,7 @@
       ${keyFor(playCtx) ? `<p class="lede">Level key <b class="lvl-key">${keyFor(playCtx)}</b> · <span class="key-link">${esc(keyLink(keyFor(playCtx)))}</span>${playCtx.kind === 'custom' ? '<br><small>Your own levels’ keys only work in this browser. To share one, use Copy play link in the editor’s Share code.</small>' : ''}</p>` : ''}
       <div class="menu">
         <button class="go" data-act="resume">Resume</button>
-        ${playCtx.kind === 'house' ? '' : `${playCtx.kind === 'story' ? '<button class="alt" data-act="menu">Back to the map</button>' : ''}<button class="alt" data-act="giveUp">Give up · R</button><button class="alt" data-act="hardRestart">${playCtx.kind === 'story' ? 'Start over' : 'Back to the map'} · Shift+R</button>`}
+        ${playCtx.kind === 'house' ? '' : `${playCtx.kind === 'story' ? '<button class="alt" data-act="menu">Back to the map</button>' : ''}<button class="alt" data-act="giveUp">Give up</button><button class="alt" data-act="hardRestart">${playCtx.kind === 'story' ? 'Start over' : 'Back to the map'}</button>`}
         ${playCtx.kind === 'test' ? '<button class="alt" data-act="backToEditor">Back to editor</button>' : ''}
         ${playCtx.kind === 'random' ? '<button class="alt" data-act="editRandom">Open in editor</button>' : ''}
         ${playCtx.kind !== 'test' && playCtx.kind !== 'story' ? '<button class="alt" data-act="copyToEditor">Copy to editor</button>' : ''}
@@ -1887,7 +1887,7 @@
   // ---------- input ----------
   // (No WASD: A is the kill shot.)
   const heldKeys = new Set();   // (the keys down right now: see keyup)
-  const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', Space: 'jump', KeyZ: 'jump', ArrowDown: 'down', KeyE: 'fire', KeyF: 'fire', KeyX: 'rocket', KeyC: 'laser', KeyQ: 'grenade', KeyA: 'kill', KeyD: 'dyn', KeyS: 'carry', KeyW: 'nuke', KeyH: 'eat', KeyT: 'reload' };
+  const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', Space: 'jump', KeyZ: 'jump', ArrowDown: 'down', KeyE: 'fire', KeyF: 'fire', KeyX: 'rocket', KeyC: 'laser', KeyQ: 'grenade', KeyA: 'kill', KeyD: 'dyn', KeyS: 'carry', KeyW: 'nuke', KeyH: 'eat', KeyT: 'reload', KeyR: 'reload' };
   const SHOTS = ['fire', 'rocket', 'grenade', 'kill', 'dyn', 'nuke', 'laser'];
   // Big shots: hold Shift, or on a phone tap BIG to switch them on until tapped again.
   let bigLock = false;
@@ -1927,9 +1927,7 @@
       }
       // H (held) eats apples from your items: it heals (see stepEating).
       if (e.code === 'KeyH' && !e.repeat) tryEat();
-      // R gives up: it's a death like any other (back to the map, your lit lanterns kept), and
-      // in the story you lose everything you were carrying too: fruit powers and ammo.
-      if (e.code === 'KeyR' && !e.repeat && !W.cleared && playCtx.kind !== 'house' && playCtx.kind !== 'garden') { if (e.shiftKey) hardRestart(); else if (!W.player.dead) giveUp(); }
+      // (R reloads now: giving up and starting over are in the pause menu, Esc, so a slip can't kill you.)
       if (e.code === 'Escape' && playCtx.kind === 'test') ACTIONS.backToEditor();
       else if (e.code === 'Escape' || e.code === 'KeyP') pause();
       if (e.code === 'KeyM') { muted = !muted; store.set('muted', muted); if (LF.music) LF.music.setMuted(muted); flash(muted ? 'Sound off' : 'Sound on'); }
