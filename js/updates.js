@@ -7,6 +7,7 @@
   const LF = window.LF;
   LF.UPDATES = [
     { date: '2026-12-06', title: 'Storm Parkour', items: [
+      'The Semi OP: a gun that beats every ordinary gun at every stat, even at tier 1, but not the OP: 2,000 ammo (tier 2 4,000, tier 3 6,000), 250 rounds, nine pellets a shot at 38 shots a second, 99% true, eight specials at a time and the thick laser.',
       'Every gun that fires several to a round throws its special shots (not the laser or nuke) several at a time too: Dual Pistols two, the Burst Rifle three, the OP ten (the shotguns four, as before). They all get the three-times-thick laser too.',
       'With a shotgun (the Shotgun, Sawed-off or Auto Shotgun) the laser is three times as thick, both to look at and to hit with.',
       'Shotguns (the Shotgun, Sawed-off and Auto Shotgun) throw their special shots four at a time, fanned out, for the rounds of one: the kill shot, explosive round, grenade and dynamite (not the laser or the nuke).',
