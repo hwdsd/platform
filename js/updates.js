@@ -7,6 +7,7 @@
   const LF = window.LF;
   LF.UPDATES = [
     { date: '2026-12-06', title: 'Storm Parkour', items: [
+      'Every special shot takes rounds from your gun’s magazine, not your ammo: the kill shot (3), explosive round (2), grenade (3), dynamite (4), nuke (10) and the laser (3 a press and 3 a second), double for a big shot. Reloading (T) costs 1 ammo as ever.',
       'No recoil: firing a gun, the kill shot or an explosive no longer pushes you back.',
       'Some guns aren’t automatic: the Revolver, Shotgun, Sawed-off and Burst Rifle fire once a press (a burst, for the Burst Rifle); hold the button and nothing more happens. The rest keep firing while you hold it.',
       'Guns have a consistency (how true the shots fly): the pistol 90%, the minigun 35%, and so on; each tier tightens it; the OP is a perfect 100%. Multishot (the kiwi) now just multiplies a gun’s bullets: two, three, four or five times as many, side by side, so a shotgun with it fires a wall of pellets.',

@@ -82,6 +82,9 @@
     const range = GUN_RANGE * (g.rangeMult || 1) * [1, 1.15, 1.3][t];
     return { ...g, tier: t + 1, mag: Math.round(g.mag * [1, 1.25, 1.5][t]), cool: g.cool / [1, 1.15, 1.3][t], reload: g.reload * [1, .85, .7][t], dmg: (g.dmg || 1) * [1, 1.5, 2][t], range, life: range / (BULLET * g.speed), jitter: g.jitter * [1, .8, .6][t], consistency: Math.round(100 - g.jitter * [1, .8, .6][t] * 25) };
   };
+  // Rounds you can fire right now: the gun's magazine (nothing while it's reloading). The special shots (kill shot, rocket,
+  // grenade, dynamite, nuke, laser) take rounds from it, like a plain shot; reloading costs 1 ammo.
+  const rounds = p => (p.reloadT > 0 ? 0 : p.mag ?? 0);
   const BLINK = LF.BLINK = 2, CONVEY = 110, BULLET = 620, AMMO = { q: 3, Q: 10, $: 25 };
   const TAU = Math.PI * 2;
 
@@ -3822,15 +3825,15 @@
     // The laser: a beam from the gun straight ahead to the first wall, through every enemy on
     // the way, as long as you hold C (and can pay for it).
     if (input.laserPressed && !p.laserOn) {
-      if (p.ammo >= LASER_COST * s && !W.def.noAmmo) { p.ammo -= LASER_COST * s; p.laserOn = { t: 0, paid: 1, tick: 0, s }; W.emit('laser'); }
-      else { W.emit('empty'); W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: `${s > 1 ? 'big ' : ''}laser needs ${LASER_COST * s} ammo`, life: 1, c: '#D9D0F0' }); }
+      if (rounds(p) >= LASER_COST * s && !W.def.noAmmo) { p.mag -= LASER_COST * s; p.laserOn = { t: 0, paid: 1, tick: 0, s }; W.emit('laser'); }
+      else { W.emit('empty'); W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: `${s > 1 ? 'big ' : ''}laser needs ${LASER_COST * s} rounds`, life: 1, c: '#D9D0F0' }); }
     }
     input.laserPressed = false;
     if (p.laserOn) {
       const L = p.laserOn;
       L.t += dt;
       if (!input.laser || p.dead || p.inCannon) p.laserOn = null;
-      else if (L.t >= L.paid) { if (p.ammo >= LASER_COST * L.s) { p.ammo -= LASER_COST * L.s; L.paid += 1; } else { p.laserOn = null; W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'out of ammo', life: .8, c: '#D9D0F0' }); } }
+      else if (L.t >= L.paid) { if (rounds(p) >= LASER_COST * L.s) { p.mag -= LASER_COST * L.s; L.paid += 1; } else { p.laserOn = null; W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: 'out of rounds', life: .8, c: '#D9D0F0' }); } }
     }
     W.laser = null;
     if (p.laserOn) {
@@ -3904,15 +3907,15 @@
     if (input.killPressed && p.cool <= 0) {
       input.killPressed = false;
       // (Big, like any shot: twice the size, twice the ammo, and two hits on a boss.)
-      if (p.ammo >= KILL_COST * s) {
-        p.ammo -= KILL_COST * s; p.cool = .35; p.flash = .12;
+      if (rounds(p) >= KILL_COST * s) {
+        p.mag -= KILL_COST * s; p.cool = .35; p.flash = .12;
         const g = LF.gunPos(p);
         for (const sp of spread(p)) W.bullets.push({ id: gunShot(W), x: g.x, y: g.y, vx: p.face * BULLET * 1.25, vy: sp * 70, life: 1.1, s, kill: true });
         // (no recoil)
         W.emit('rocket');
       } else {
         p.cool = .3; W.emit('empty');
-        W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: W.def.noAmmo ? 'no guns in a tower: stomp!' : `${s > 1 ? 'big ' : ''}kill shot needs ${KILL_COST * s} ammo`, life: 1, c: '#D9D0F0' });
+        W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: W.def.noAmmo ? 'no guns in a tower: stomp!' : `${s > 1 ? 'big ' : ''}kill shot needs ${KILL_COST * s} rounds`, life: 1, c: '#D9D0F0' });
       }
     }
     // X, Q and D work like E: tap for one, hold to keep firing while there's ammo for it.
@@ -3923,14 +3926,14 @@
       if (p.cool > 0) continue;
       input[kind + 'Pressed'] = false;
       const spec = SPECIAL[kind], cost = spec.cost * s;
-      if (p.ammo < cost) {
+      if (rounds(p) < cost) {
         if (tapped) {
           p.cool = .3; W.emit('empty');
-          W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: `${s > 1 ? 'big ' : ''}${spec.name} needs ${cost} ammo`, life: 1, c: '#D9D0F0' });
+          W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: `${s > 1 ? 'big ' : ''}${spec.name} needs ${cost} rounds`, life: 1, c: '#D9D0F0' });
         }
         continue;
       }
-      p.ammo -= cost; p.cool = .4; p.flash = .1;
+      p.mag -= cost; p.cool = .4; p.flash = .1;
       const g = LF.gunPos(p);
       // (A kiwi's Multishot: two or three of it, fanned out; not a nuke.)
       for (const sp of kind === 'nuke' ? [0] : spread(p)) {
