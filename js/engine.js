@@ -66,7 +66,7 @@
     machinegun: { name: 'Machine Gun', mag: 60, cool: .06, pellets: 1, fan: 0, jitter: 1.6, speed: 1.1, life: 1.1, reload: 1.7, price: 220, up: [220, 440], note: 'sixty rounds, hold to hose' },
     autoshotgun: { name: 'Auto Shotgun', special: 4, thickLaser: true, mag: 24, cool: .3, pellets: 5, fan: 1.8, jitter: 0.6, speed: .95, life: .4, reload: 1.8, price: 260, up: [260, 520], note: 'a shotgun that keeps firing' },
     minigun: { name: 'Minigun', mag: 150, cool: .035, pellets: 1, fan: 0, jitter: 2.6, speed: 1.1, life: 1.1, reload: 2.6, price: 400, up: [400, 800], note: 'a wall of rounds' },
-    op: { name: 'The OP', special: 6, mag: 300, cool: .025, pellets: 10, fan: 3, jitter: 0, speed: 1.6, life: 1.1, reload: .4, dmg: 3, rangeMult: 1.5, price: 10000, up: [20000, 30000], note: 'better than every other gun at its top tier, at every tier: 300 rounds, ten pellets a shot at 40 shots a second, triple damage, longest range, quickest reload' },
+    op: { name: 'The OP', special: 10, mag: 300, cool: .025, pellets: 10, fan: 3, jitter: 0, speed: 1.6, life: 1.1, reload: .4, dmg: 3, rangeMult: 1.5, price: 10000, up: [20000, 30000], note: 'better than every other gun at its top tier, at every tier: 300 rounds, ten pellets a shot at 40 shots a second, triple damage, longest range, quickest reload' },
     burst: { name: 'Burst Rifle', special: 3, auto: false, mag: 24, cool: .42, pellets: 1, fan: 0, jitter: 0.3, speed: 1.2, life: 1.1, reload: 1.1, burst: 3, price: 100, up: [120, 240], note: 'three rounds a pull' },
     shotgun: { name: 'Shotgun', special: 4, thickLaser: true, auto: false, mag: 20, cool: .7, pellets: 5, fan: 1.6, jitter: 0.5, speed: .95, life: .38, reload: 1.4, price: 120, up: [150, 300], note: 'five pellets, short range' },
     sawedoff: { name: 'Sawed-off', special: 4, thickLaser: true, auto: false, mag: 20, cool: .45, pellets: 8, fan: 2.8, jitter: 0.8, speed: .9, life: .26, reload: 1, price: 90, up: [110, 220], note: 'two barrels, a wide close blast' },
@@ -1574,7 +1574,7 @@
   }
 
   // How many shots each press fires, fanned out (-1 … 1): one, or a kiwi's two, or three ripe.
-  // A gun that fires several to a round (shotguns: four, dual pistols: two, the burst rifle: three, the OP: six) throws
+  // A gun that fires several to a round (shotguns: four, dual pistols: two, the burst rifle: three, the OP: ten) throws
   // its special shots (all but the laser and the nuke) that many at a time, fanned, for the cost of one
   // (gun.special); a kiwi's multishot multiplies that again.
   const specialSpread = (p, gun) => {
