@@ -61,15 +61,15 @@
     pistol: { name: 'Pistol', mag: 20, cool: .16, pellets: 1, fan: 0, jitter: 0.4, speed: 1, life: 1.1, reload: .8, price: 0, up: [30, 90], note: 'steady and free' },
     revolver: { name: 'Revolver', auto: false, mag: 20, cool: .38, pellets: 1, fan: 0, jitter: 0.2, speed: 1.5, life: 1.2, reload: 1.1, price: 40, up: [60, 150], note: 'six fast, hard-flying rounds' },
     smg: { name: 'SMG', mag: 30, cool: .075, pellets: 1, fan: 0, jitter: 1.2, speed: 1.05, life: 1, reload: 1.2, price: 80, up: [100, 200], note: 'thirty rounds, hold to spray' },
-    dual: { name: 'Dual Pistols', mag: 40, cool: .11, pellets: 2, fan: .35, jitter: 0.4, speed: 1, life: 1.1, reload: 1.2, price: 110, up: [110, 220], note: 'two pistols, two rounds a shot' },
+    dual: { name: 'Dual Pistols', special: 2, mag: 40, cool: .11, pellets: 2, fan: .35, jitter: 0.4, speed: 1, life: 1.1, reload: 1.2, price: 110, up: [110, 220], note: 'two pistols, two rounds a shot' },
     assault: { name: 'Assault Rifle', mag: 30, cool: .1, pellets: 1, fan: 0, jitter: 0.5, speed: 1.2, life: 1.1, reload: 1.3, price: 160, up: [160, 320], note: 'accurate, quick, hard-flying' },
     machinegun: { name: 'Machine Gun', mag: 60, cool: .06, pellets: 1, fan: 0, jitter: 1.6, speed: 1.1, life: 1.1, reload: 1.7, price: 220, up: [220, 440], note: 'sixty rounds, hold to hose' },
-    autoshotgun: { name: 'Auto Shotgun', special: 4, mag: 24, cool: .3, pellets: 5, fan: 1.8, jitter: 0.6, speed: .95, life: .4, reload: 1.8, price: 260, up: [260, 520], note: 'a shotgun that keeps firing' },
+    autoshotgun: { name: 'Auto Shotgun', special: 4, thickLaser: true, mag: 24, cool: .3, pellets: 5, fan: 1.8, jitter: 0.6, speed: .95, life: .4, reload: 1.8, price: 260, up: [260, 520], note: 'a shotgun that keeps firing' },
     minigun: { name: 'Minigun', mag: 150, cool: .035, pellets: 1, fan: 0, jitter: 2.6, speed: 1.1, life: 1.1, reload: 2.6, price: 400, up: [400, 800], note: 'a wall of rounds' },
-    op: { name: 'The OP', mag: 300, cool: .025, pellets: 10, fan: 3, jitter: 0, speed: 1.6, life: 1.1, reload: .4, dmg: 3, rangeMult: 1.5, price: 10000, up: [20000, 30000], note: 'better than every other gun at its top tier, at every tier: 300 rounds, ten pellets a shot at 40 shots a second, triple damage, longest range, quickest reload' },
-    burst: { name: 'Burst Rifle', auto: false, mag: 24, cool: .42, pellets: 1, fan: 0, jitter: 0.3, speed: 1.2, life: 1.1, reload: 1.1, burst: 3, price: 100, up: [120, 240], note: 'three rounds a pull' },
-    shotgun: { name: 'Shotgun', special: 4, auto: false, mag: 20, cool: .7, pellets: 5, fan: 1.6, jitter: 0.5, speed: .95, life: .38, reload: 1.4, price: 120, up: [150, 300], note: 'five pellets, short range' },
-    sawedoff: { name: 'Sawed-off', special: 4, auto: false, mag: 20, cool: .45, pellets: 8, fan: 2.8, jitter: 0.8, speed: .9, life: .26, reload: 1, price: 90, up: [110, 220], note: 'two barrels, a wide close blast' },
+    op: { name: 'The OP', special: 6, mag: 300, cool: .025, pellets: 10, fan: 3, jitter: 0, speed: 1.6, life: 1.1, reload: .4, dmg: 3, rangeMult: 1.5, price: 10000, up: [20000, 30000], note: 'better than every other gun at its top tier, at every tier: 300 rounds, ten pellets a shot at 40 shots a second, triple damage, longest range, quickest reload' },
+    burst: { name: 'Burst Rifle', special: 3, auto: false, mag: 24, cool: .42, pellets: 1, fan: 0, jitter: 0.3, speed: 1.2, life: 1.1, reload: 1.1, burst: 3, price: 100, up: [120, 240], note: 'three rounds a pull' },
+    shotgun: { name: 'Shotgun', special: 4, thickLaser: true, auto: false, mag: 20, cool: .7, pellets: 5, fan: 1.6, jitter: 0.5, speed: .95, life: .38, reload: 1.4, price: 120, up: [150, 300], note: 'five pellets, short range' },
+    sawedoff: { name: 'Sawed-off', special: 4, thickLaser: true, auto: false, mag: 20, cool: .45, pellets: 8, fan: 2.8, jitter: 0.8, speed: .9, life: .26, reload: 1, price: 90, up: [110, 220], note: 'two barrels, a wide close blast' },
   };
   // Every gun has three tiers: buy the next (`up`: the ammo for tier 2, then tier 3) and it gets
   // stronger: bigger magazine (x1.25, x1.5), faster fire (x1.15, x1.3), faster reload (x.85, x.7) and
@@ -1574,8 +1574,9 @@
   }
 
   // How many shots each press fires, fanned out (-1 … 1): one, or a kiwi's two, or three ripe.
-  // A shotgun's special shots (all but the laser and the nuke) go out four at a time, fanned, for the
-  // cost of one (gun.special: how many); a kiwi's multishot multiplies that again.
+  // A gun that fires several to a round (shotguns: four, dual pistols: two, the burst rifle: three, the OP: six) throws
+  // its special shots (all but the laser and the nuke) that many at a time, fanned, for the cost of one
+  // (gun.special); a kiwi's multishot multiplies that again.
   const specialSpread = (p, gun) => {
     const n = gun.special || 1, base = spread(p);
     if (n <= 1) return base;
@@ -3845,7 +3846,7 @@
     // The laser: a beam from the gun straight ahead to the first wall, through every enemy on
     // the way, as long as you hold C (and can pay for it).
     if (input.laserPressed && !p.laserOn) {
-      if (rounds(p) >= LASER_COST * s && !W.def.noAmmo) { p.mag -= LASER_COST * s; p.laserOn = { t: 0, paid: 1, tick: 0, s, th: (LF.gunStats(p.gun, p.gunTier).special > 1 ? 3 : 1) }; W.emit('laser'); }
+      if (rounds(p) >= LASER_COST * s && !W.def.noAmmo) { p.mag -= LASER_COST * s; p.laserOn = { t: 0, paid: 1, tick: 0, s, th: (LF.gunStats(p.gun, p.gunTier).thickLaser ? 3 : 1) }; W.emit('laser'); }
       else { startReload(W, p, true); W.emit('empty'); W.floaters.push({ x: p.x + p.w / 2, y: p.y - 10, t: `${s > 1 ? 'big ' : ''}laser needs ${LASER_COST * s} rounds`, life: 1, c: '#D9D0F0' }); }
     }
     input.laserPressed = false;

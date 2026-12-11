@@ -7,6 +7,7 @@
   const LF = window.LF;
   LF.UPDATES = [
     { date: '2026-12-06', title: 'Storm Parkour', items: [
+      'Every gun that fires several to a round throws its special shots (not the laser or nuke) several at a time too: Dual Pistols two, the Burst Rifle three, the OP six (the shotguns four, as before). The thick laser stays a shotgun thing.',
       'With a shotgun (the Shotgun, Sawed-off or Auto Shotgun) the laser is three times as thick, both to look at and to hit with.',
       'Shotguns (the Shotgun, Sawed-off and Auto Shotgun) throw their special shots four at a time, fanned out, for the rounds of one: the kill shot, explosive round, grenade and dynamite (not the laser or the nuke).',
       'R (and Shift+R) now reload, like T: no more dying by accident. Give up and Start over are in the pause menu (Esc).',
