@@ -7,8 +7,8 @@
   const LF = window.LF;
   LF.UPDATES = [
     { date: '2026-12-06', title: 'Storm Parkour', items: [
-      'The Semi OP: a gun that beats every ordinary gun at every stat, even at tier 1, but not the OP: 2,000 ammo (tier 2 4,000, tier 3 6,000), 250 rounds, nine pellets a shot at 38 shots a second, 99% true, eight specials at a time and the thick laser.',
-      'Every gun that fires several to a round throws its special shots (not the laser or nuke) several at a time too: Dual Pistols two, the Burst Rifle three, the OP ten (the shotguns four, as before). They all get the three-times-thick laser too.',
+      'The Semi OP: a gun that beats every ordinary gun at every stat, even at tier 1, but not the OP: 2,000 ammo (tier 2 4,000, tier 3 6,000), 700 rounds (more than every other gun’s top-tier magazine put together), 28 pellets a shot at 38 shots a second, 99% true, twenty-four specials at a time and the thick laser. Its firepower beats all the ordinary guns’ added together.',
+      'Every gun that fires several to a round throws its special shots (not the laser or nuke) several at a time too: Dual Pistols two, the Burst Rifle three, the Semi OP twenty-four, the OP thirty (the shotguns four, as before). They all get the three-times-thick laser too.',
       'With a shotgun (the Shotgun, Sawed-off or Auto Shotgun) the laser is three times as thick, both to look at and to hit with.',
       'Shotguns (the Shotgun, Sawed-off and Auto Shotgun) throw their special shots four at a time, fanned out, for the rounds of one: the kill shot, explosive round, grenade and dynamite (not the laser or the nuke).',
       'R (and Shift+R) now reload, like T: no more dying by accident. Give up and Start over are in the pause menu (Esc).',
@@ -17,7 +17,7 @@
       'No recoil: firing a gun, the kill shot or an explosive no longer pushes you back.',
       'Some guns aren’t automatic: the Revolver, Shotgun, Sawed-off and Burst Rifle fire once a press (a burst, for the Burst Rifle); hold the button and nothing more happens. The rest keep firing while you hold it.',
       'Guns have a consistency (how true the shots fly): the pistol 90%, the minigun 35%, and so on; each tier tightens it; the OP is a perfect 100%. Multishot (the kiwi) now just multiplies a gun’s bullets: two, three, four or five times as many, side by side, so a shotgun with it fires a wall of pellets.',
-      'The OP: a gun to end all guns, for 2,000 ammo (tier 2 4,000, tier 3 6,000): 300 rounds a magazine, a fast reload, ten pellets a shot at 40 shots a second, triple damage and half as far again in range: even at its first tier it beats every other gun’s top tier at everything.',
+      'The OP: a gun to end all guns, for 2,000 ammo (tier 2 4,000, tier 3 6,000): 300 rounds a magazine, a fast reload, a thousand rounds, forty pellets a shot at 40 shots a second, triple damage and half as far again in range, thirty specials at a time: even at its first tier it beats every other gun’s top tier at everything, and all of them added together.',
       'Five more guns to buy: Dual Pistols (110 ammo, two rounds a shot), Assault Rifle (160), Machine Gun (220, sixty rounds), Auto Shotgun (260, fully automatic) and Minigun (400, a hundred and fifty rounds, about 28 a second). Each has three tiers like the others.',
       'Every gun’s shots fly the same distance (about 21 blocks, the pistol’s), the shotgun and sawed-off included; only a tier upgrade makes them reach further (x1.15, x1.3).',
       'Every gun holds at least 20 rounds (pistol, revolver, shotgun and sawed-off went up to 20), and the HUD shows how many reloads you have left (your ammo, 1 a reload) beside the rounds in your gun.',
