@@ -729,7 +729,7 @@
   const GROVES = {
     grab: { name: 'Fruit Grove', hud: '10 seconds', what: '10 seconds to grab all the fruit you can: it all goes in your inventory. Get every one and it’s over at once, and it all counts double' },
     lucky: { name: 'Lucky Panels', hud: 'find two skulls and it’s over', what: 'Bump the panels from below: each hides a fruit (one of every kind is under them) or a skull. Turn up two skulls and it’s over. Get every one and it’s over at once, and it all counts double' },
-    pairs: { name: 'Panel Pairs', hud: '30 seconds a stage · match every pair to go on', what: 'Four rooms, small to big: in each a pair of panels for a few of the fruits, a short look at them, then 30 seconds to bump them two at a time and match them all. Match them all and you go on to the next room; run out of time and you’re out, keeping what you matched. Every pair you match is two of that fruit; a miss just turns them back over. Get every one and it’s over at once, and it all counts double' },
+    pairs: { name: 'Panel Pairs', hud: '45 seconds a stage · match every pair to go on', what: 'Four rooms, small to big: in each a pair of panels for a few of the fruits, a short look at them, then 45 seconds to bump them two at a time and match them all. Match them all and you go on to the next room; run out of time and you’re out, keeping what you matched. Every pair you match is two of that fruit; a miss just turns them back over. Get every one and it’s over at once, and it all counts double' },
     rain: { name: 'Fruit Rain', hud: '20 seconds · catch it as it falls', what: 'Fruit falls from the sky, every kind in turn: 20 seconds to catch all you can before it lands and goes' },
     springs: { name: 'Spring Garden', hud: '15 seconds', what: 'Springs fling you up to fruit hanging high in the air: 15 seconds to bounce for all you can. Get every one and it’s over at once, and it all counts double' },
     ice: { name: 'Ice Rink', hud: '15 seconds', what: 'A grove frozen over: 15 seconds to slide about after the fruit. Get every one and it’s over at once, and it all counts double' },
@@ -823,8 +823,8 @@
       }
       return {
         ...base, ...(pairs ? { name: `${G.name} · stage ${pairs.st + 1} of ${pairs.plan.length}`, pairs } : {}),
-        timeLimit: kind === 'pairs' ? 30 : 60, panelGame: { mode: kind, syms, peek: kind === 'pairs' ? 2 + syms.length * .35 : 0 },
-        signs: [{ x: 2, y: panelSignY(syms.length), t: kind === 'lucky' ? 'bump the panels · fruit is yours · two skulls and it’s over' : `stage ${pairs.st + 1} of ${pairs.plan.length}: remember where the fruit is! · match every pair in 30 seconds to go on` }],
+        timeLimit: kind === 'pairs' ? 45 : 60, panelGame: { mode: kind, syms, peek: kind === 'pairs' ? 2 + syms.length * .35 : 0 },
+        signs: [{ x: 2, y: panelSignY(syms.length), t: kind === 'lucky' ? 'bump the panels · fruit is yours · two skulls and it’s over' : `stage ${pairs.st + 1} of ${pairs.plan.length}: remember where the fruit is! · match every pair in 45 seconds to go on` }],
         map: panelHall(syms.length),
       };
     }
