@@ -729,7 +729,7 @@
   const GROVES = {
     grab: { name: 'Fruit Grove', hud: '10 seconds', what: '10 seconds to grab all the fruit you can: it all goes in your inventory. Get every one and it’s over at once, and it all counts double' },
     lucky: { name: 'Lucky Panels', hud: 'find two skulls and it’s over', what: 'Bump the panels from below: each hides a fruit (one of every kind is under them) or a skull. Turn up two skulls and it’s over. Get every one and it’s over at once, and it all counts double' },
-    pairs: { name: 'Panel Pairs', hud: '90 seconds · match the pairs', what: 'A pair of panels for every fruit: a 10-second look at them all, then bump them two at a time for 90 seconds. Every pair you match is two of that fruit; a miss just turns them back over. Get every one and it’s over at once, and it all counts double' },
+    pairs: { name: 'Panel Pairs', hud: '120 seconds · match the pairs, stage by stage', what: 'A pair of panels for every fruit, in four stages (a few pairs, then more, left to right): a look at the stage’s panels, then bump them two at a time to match them, then on to the next, all in 120 seconds. Every pair you match is two of that fruit; a miss just turns them back over. Get every one and it’s over at once, and it all counts double' },
     rain: { name: 'Fruit Rain', hud: '20 seconds · catch it as it falls', what: 'Fruit falls from the sky, every kind in turn: 20 seconds to catch all you can before it lands and goes' },
     springs: { name: 'Spring Garden', hud: '15 seconds', what: 'Springs fling you up to fruit hanging high in the air: 15 seconds to bounce for all you can. Get every one and it’s over at once, and it all counts double' },
     ice: { name: 'Ice Rink', hud: '15 seconds', what: 'A grove frozen over: 15 seconds to slide about after the fruit. Get every one and it’s over at once, and it all counts double' },
@@ -806,10 +806,20 @@
       };
     }
     if (kind === 'lucky' || kind === 'pairs') {
-      const syms = shuffle(kind === 'lucky' ? [...kinds, '☠', '☠', '☠'] : [...kinds, ...kinds]);
+      // (Panel Pairs goes in stages, small to big, left to right: every pair at once is too many to
+      // remember. Each stage gets a look at its own panels, then you match them before the next.)
+      let syms, stages;
+      if (kind === 'lucky') syms = shuffle([...kinds, '☠', '☠', '☠']);
+      else {
+        const ks = shuffle(kinds.slice()), W8 = [2, 3, 4, 5], tot = W8.reduce((a, b) => a + b, 0);
+        stages = W8.map(w => Math.max(1, Math.round(ks.length * w / tot)));
+        stages[stages.length - 1] += ks.length - stages.reduce((a, b) => a + b, 0);
+        syms = []; let at = 0;
+        for (const n of stages) { const part = ks.slice(at, at + n); syms.push(...shuffle([...part, ...part])); at += n; }
+      }
       return {
-        ...base, timeLimit: kind === 'pairs' ? 90 : 60, panelGame: { mode: kind, syms, peek: kind === 'pairs' ? 10 : 0 },
-        signs: [{ x: 2, y: panelSignY(syms.length), t: kind === 'lucky' ? 'bump the panels · fruit is yours · two skulls and it’s over' : 'remember where the fruit is! · bump two panels · match the fruit' }],
+        ...base, timeLimit: kind === 'pairs' ? 120 : 60, panelGame: { mode: kind, syms, peek: kind === 'pairs' ? 10 : 0, ...(stages ? { stages, peekBase: 2, peekPer: .7 } : {}) },
+        signs: [{ x: 2, y: panelSignY(syms.length), t: kind === 'lucky' ? 'bump the panels · fruit is yours · two skulls and it’s over' : 'in stages: remember where the fruit is! · bump two panels · match the fruit · then the next stage' }],
         map: panelHall(syms.length),
       };
     }

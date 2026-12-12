@@ -7,6 +7,7 @@
   const LF = window.LF;
   LF.UPDATES = [
     { date: '2026-12-06', title: 'Storm Parkour', items: [
+      'Panel Pairs goes in four stages, small to big (a few pairs, then more, left to right), because matching every pair at once was impossible: each stage turns only its own panels face up for a look (longer the more pairs it has), and you match them before the next stage opens. 120 seconds in all; match everything and it’s over early, counting double.',
       'The Semi OP: half an OP: 2,000 ammo (tier 2 4,000, tier 3 6,000), 500 rounds, twenty pellets a shot at 20 shots a second, 95% true, double damage (2x), a reload twice as slow, fifteen specials at a time and the thick laser.',
       'Every gun that fires several to a round throws its special shots (not the laser or nuke) several at a time too: Dual Pistols two, the Burst Rifle three, the Semi OP fifteen, the OP thirty (the shotguns four, as before). They all get the three-times-thick laser too.',
       'With a shotgun (the Shotgun, Sawed-off or Auto Shotgun) the laser is three times as thick, both to look at and to hit with.',
