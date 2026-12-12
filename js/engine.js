@@ -539,13 +539,7 @@
     W.foes0 = W.enemies.filter(e => e.alive && !isBoss(e));
     W.got = {};   // fruit picked up, by type
     // A panel grove (def.panelGame = { mode, syms }): what's under each panel, left to right.
-    if (W.panels && def.panelGame) { W.panels.sort((a, b) => a.tx - b.tx || a.ty - b.ty); W.panels.forEach((q, k) => { q.sym = def.panelGame.syms[k]; }); W.panelBad = 0; W.panelPeek = def.panelGame.peek || 0;
-      // Panel Pairs in stages (def.panelGame.stages: pairs in each stage, left to right): only the
-      // current stage's panels can be turned, and only they get the look at the start of it.
-      if (def.panelGame.stages) {
-        let at = 0; def.panelGame.stages.forEach((n, st) => { for (let k = 0; k < n * 2; k++) if (W.panels[at + k]) W.panels[at + k].stage = st; at += n * 2; });
-        W.panelStage = 0; W.panelPeek = (def.panelGame.peekBase || 2) + def.panelGame.stages[0] * (def.panelGame.peekPer || .7);
-      } }
+    if (W.panels && def.panelGame) { W.panels.sort((a, b) => a.tx - b.tx || a.ty - b.ty); W.panels.forEach((q, k) => { q.sym = def.panelGame.syms[k]; }); W.panelBad = 0; W.panelPeek = def.panelGame.peek || 0; }
     // Back into a level whose lanterns you'd lit last time (def.resume = { lit: [lantern
     // indexes], cp: { tx, ty } }): they're still lit, and you start at the last one.
     // The final castle (def.castleFrom on): hidden, all but the outer walls, till it rises
@@ -1225,7 +1219,6 @@
   function hitPanel(W, tx, ty) {
     const g = W.def.panelGame, pn = (W.panels || []).find(q => q.tx === tx && q.ty === ty);
     if (!g || !pn || pn.open || W.cleared || W.panelOver || W.panelWait > 0 || W.panelPeek > 0) return;
-    if (g.stages && pn.stage !== W.panelStage) return;   // (not this stage's)
     const say = (t, c) => W.floaters.push({ x: tx * TS + 16, y: ty * TS - 10, t, life: 1.2, c });
     pn.open = true; pn.pop = 1; W.emit('blink');
     if (g.mode === 'lucky') {
@@ -1251,14 +1244,6 @@
       first.done = pn.done = true; W.got[pn.sym] = (W.got[pn.sym] || 0) + 2; W.emit('fruit'); say('a match! +2', '#FFE2A8');
       burst(W, tx * TS + 16, ty * TS + 32, 16, [(LF.FRUITS[pn.sym] || LF.FRUITS.a).color, '#FFFFFF'], 180, 200);
       if (W.panels.every(q => q.done)) W.panelOver = 1.4;
-      else if (g.stages && W.panels.filter(q => q.stage === W.panelStage).every(q => q.done)) {
-        // Stage cleared: the next one's panels turn face up for a look (longer the more pairs there are).
-        W.panelStage++;
-        W.panelPeek = (g.peekBase || 2) + g.stages[W.panelStage] * (g.peekPer || .7);
-        for (const q of W.panels) if (q.stage === W.panelStage) q.pop = 1;
-        W.floaters.push({ x: W.player.x + W.player.w / 2, y: W.player.y - 30, t: `stage ${W.panelStage + 1} of ${g.stages.length}: remember!`, life: 1.8, c: '#FFE066' });
-        W.emit('blink');
-      }
     } else {
       // (No match: they just turn back over. Try again till the clock runs out.)
       W.emit('buzz'); say('no match', '#9FC4FF');
@@ -1301,7 +1286,7 @@
     if (!W.panels) return;
     for (const q of W.panels) q.pop = Math.max(0, q.pop - dt * 3);
     // (Panel Pairs starts with a peek: every panel face up for a few seconds, then over.)
-    if (W.panelPeek > 0 && (W.panelPeek -= dt) <= 0) { for (const q of W.panels) if (q.stage == null || q.stage === W.panelStage) q.pop = 1; W.emit('blink'); }
+    if (W.panelPeek > 0 && (W.panelPeek -= dt) <= 0) { for (const q of W.panels) q.pop = 1; W.emit('blink'); }
     if (W.panelWait > 0 && (W.panelWait -= dt) <= 0 && W.panelBack) { for (const q of W.panelBack) q.open = false; W.panelBack = null; }
     // (Lucky Panels: when it's over, every panel left turns over, to show what you missed.)
     if (W.def.panelGame?.mode === 'lucky' && (W.panelOver || W.cleared) && !W.revealed) {

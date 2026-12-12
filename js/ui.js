@@ -729,7 +729,7 @@
   const GROVES = {
     grab: { name: 'Fruit Grove', hud: '10 seconds', what: '10 seconds to grab all the fruit you can: it all goes in your inventory. Get every one and it’s over at once, and it all counts double' },
     lucky: { name: 'Lucky Panels', hud: 'find two skulls and it’s over', what: 'Bump the panels from below: each hides a fruit (one of every kind is under them) or a skull. Turn up two skulls and it’s over. Get every one and it’s over at once, and it all counts double' },
-    pairs: { name: 'Panel Pairs', hud: '120 seconds · match the pairs, stage by stage', what: 'A pair of panels for every fruit, in four stages (a few pairs, then more, left to right): a look at the stage’s panels, then bump them two at a time to match them, then on to the next, all in 120 seconds. Every pair you match is two of that fruit; a miss just turns them back over. Get every one and it’s over at once, and it all counts double' },
+    pairs: { name: 'Panel Pairs', hud: '30 seconds a stage · match every pair to go on', what: 'Four rooms, small to big: in each a pair of panels for a few of the fruits, a short look at them, then 30 seconds to bump them two at a time and match them all. Match them all and you go on to the next room; run out of time and you’re out, keeping what you matched. Every pair you match is two of that fruit; a miss just turns them back over. Get every one and it’s over at once, and it all counts double' },
     rain: { name: 'Fruit Rain', hud: '20 seconds · catch it as it falls', what: 'Fruit falls from the sky, every kind in turn: 20 seconds to catch all you can before it lands and goes' },
     springs: { name: 'Spring Garden', hud: '15 seconds', what: 'Springs fling you up to fruit hanging high in the air: 15 seconds to bounce for all you can. Get every one and it’s over at once, and it all counts double' },
     ice: { name: 'Ice Rink', hud: '15 seconds', what: 'A grove frozen over: 15 seconds to slide about after the fruit. Get every one and it’s over at once, and it all counts double' },
@@ -768,7 +768,7 @@
   }
   // (Every grove but the rain ones ends the moment you've got every fruit, crate or panel prize
   // in it: def.endWhenAll, see engine.js.)
-  function fruitGrove(i) {
+  function fruitGrove(i, opts = {}) {
     const kind = groveKind(i), G = GROVES[kind], kinds = [...Object.keys(LF.FRUITS)];
     // (Shuffled afresh every visit.)
     const R = LF.rng((Date.now() % 1e9) + i * 31);
@@ -806,20 +806,25 @@
       };
     }
     if (kind === 'lucky' || kind === 'pairs') {
-      // (Panel Pairs goes in stages, small to big, left to right: every pair at once is too many to
-      // remember. Each stage gets a look at its own panels, then you match them before the next.)
-      let syms, stages;
+      // (Panel Pairs goes in stages, small to big, each its own room with its own 30 seconds: match
+      // every pair to go on to the next, run out of time and you're out, keeping what you matched.
+      // `plan` is the kinds in each stage, settled when you walk in and carried from room to room.)
+      let syms, pairs;
       if (kind === 'lucky') syms = shuffle([...kinds, '☠', '☠', '☠']);
       else {
-        const ks = shuffle(kinds.slice()), W8 = [2, 3, 4, 5], tot = W8.reduce((a, b) => a + b, 0);
-        stages = W8.map(w => Math.max(1, Math.round(ks.length * w / tot)));
-        stages[stages.length - 1] += ks.length - stages.reduce((a, b) => a + b, 0);
-        syms = []; let at = 0;
-        for (const n of stages) { const part = ks.slice(at, at + n); syms.push(...shuffle([...part, ...part])); at += n; }
+        let plan = opts.plan;
+        if (!plan) {
+          const ks = shuffle(kinds.slice()), sizes = [2, 3, 4, 5].map(w => Math.max(1, Math.round(ks.length * w / 14)));
+          sizes[3] += ks.length - sizes.reduce((x, y) => x + y, 0);
+          plan = []; let at = 0; for (const n of sizes) { plan.push(ks.slice(at, at + n)); at += n; }
+        }
+        const st = opts.stage || 0;
+        syms = shuffle([...plan[st], ...plan[st]]); pairs = { st, plan };
       }
       return {
-        ...base, timeLimit: kind === 'pairs' ? 120 : 60, panelGame: { mode: kind, syms, peek: kind === 'pairs' ? 10 : 0, ...(stages ? { stages, peekBase: 2, peekPer: .7 } : {}) },
-        signs: [{ x: 2, y: panelSignY(syms.length), t: kind === 'lucky' ? 'bump the panels · fruit is yours · two skulls and it’s over' : 'in stages: remember where the fruit is! · bump two panels · match the fruit · then the next stage' }],
+        ...base, ...(pairs ? { name: `${G.name} · stage ${pairs.st + 1} of ${pairs.plan.length}`, pairs } : {}),
+        timeLimit: kind === 'pairs' ? 30 : 60, panelGame: { mode: kind, syms, peek: kind === 'pairs' ? 2 + syms.length * .35 : 0 },
+        signs: [{ x: 2, y: panelSignY(syms.length), t: kind === 'lucky' ? 'bump the panels · fruit is yours · two skulls and it’s over' : `stage ${pairs.st + 1} of ${pairs.plan.length}: remember where the fruit is! · match every pair in 30 seconds to go on` }],
         map: panelHall(syms.length),
       };
     }
@@ -1539,6 +1544,19 @@
     // Out of the Fruit Grove: everything picked goes in the inventory.
     // (In practice, a grove's just for fun: the fruit isn't kept and the grove isn't used up.)
     const ammoGot = Math.max(0, W.player.ammo - (W.ammoStart || 0));
+    // Panel Pairs rooms: what you've matched so far is carried on; every pair matched goes on to the
+    // next room, anything else (the clock out) ends it here with what you've got.
+    if (playCtx.kind === 'house' && W.def.pairs) {
+      const all = { ...(playCtx.gotAll || {}) };
+      for (const [t, n] of Object.entries(W.got)) all[t] = (all[t] || 0) + n;
+      const { st, plan } = W.def.pairs;
+      if (W.clearedBy === 'panels' && st + 1 < plan.length) {
+        const g = fruitGrove(playCtx.i, { stage: st + 1, plan });
+        flash(`Stage ${st + 2} of ${plan.length}`);
+        return play(g, { ...playCtx, gotAll: all });
+      }
+      W.got = all;
+    }
     if (playCtx.kind === 'house' && playCtx.practice) {
       screen = 'clear';
       setVisible({ hud: true, overlay: true });
